@@ -18,3 +18,9 @@ node_modules/
 .env.*
 *.pem
 *.key
+
+# Quartz build and tooling
+.quartz/
+tsconfig.tsbuildinfo
+quartz/cli/tui/dist/
+.turbo/
