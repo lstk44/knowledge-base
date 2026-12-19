@@ -48,13 +48,14 @@ Quartz builds the public site from `content/`. Notes are plain Markdown for Obsi
 - **Lessons.** An interactive lesson is part of its topic note. Do not create a separate lesson note. In the topic note:
   - Set `lesson:` in the frontmatter to the HTML path.
   - Put a link callout to the HTML at the top of the note, after the frontmatter and before the summary.
-  - Add a `## Interactive Lesson` section, built from the section in `obsidian-templates/lesson.md`, with a "What to try" list and the embedded HTML.
+  - Add a `## Interactive Lesson` section, built from the section in `obsidian-templates/lesson.md`, with a "What to try" list. Do not embed the HTML in the note (no `<iframe>`). The link callout at the top is the only link to the lesson.
   - The HTML path is `static/lessons/<area>/<subfolder>/<lesson>.html`, matching the note's folders.
 
 ## Generated HTML
 
 - Interactive lessons and pages are made with the html-anything skill. Save the output in `static/lessons/<area>/<subfolder>/`, using the same area and subfolder as the note, for example `static/lessons/data-science-ml/model-evaluation/`. If it has `assets/`, put it in a further subfolder named after the lesson.
 - Each generated file is a single self-contained HTML file: inline CSS and JavaScript, and no external network calls unless the owner asks.
+- Every generated HTML page has a button near the top that jumps back to its topic note. Link it with a relative URL to the note's published page. From `static/lessons/<area>/<subfolder>/<lesson>.html` that is `../../../../<area>/<subfolder>/<note-slug>`, with no `.md` or `.html`. Style the button with the palette (for example primary background with ink text).
 - Keep hand edits to generated HTML minimal, so the page can be regenerated. When a fix is needed, prefer changing the request and regenerating.
 - Check the maths and code in every lesson before it is linked from a note. The skill does not verify them.
 

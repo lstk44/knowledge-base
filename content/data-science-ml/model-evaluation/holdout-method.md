@@ -60,8 +60,6 @@ score = model.score(X_test, y_test)
 - Change the seed and see how much one split can mislead you.
 - Switch to the three-way split and see why the test set is reported only once.
 
-<iframe src="/static/lessons/data-science-ml/model-evaluation/holdout-method.html" height="600" width="100%"></iframe>
-
 ## Related
 - Hub: [[Home]]
 
