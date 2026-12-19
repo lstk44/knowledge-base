@@ -103,12 +103,15 @@ svg .pt { stroke: var(--ink); stroke-width: 1; }
 svg .pt-train { fill: var(--ink); }
 svg .pt-hold { fill: var(--primary); }
 svg .pt-val { fill: var(--secondary); }
+.back-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 8px; background: var(--primary); color: var(--ink); text-decoration: none; font-weight: 600; }
+.back-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
 <header class="lesson-head">
+  <a class="back-btn" href="../../../../data-science-ml/model-evaluation/holdout-method">&larr; Back to the note</a>
   <h1>The holdout method</h1>
   <p class="objective"><strong>Objective:</strong> understand why we fit a model on one part of the data and measure it on a separate, unseen part, and why that measurement estimates how the model will do on new data.</p>
 </header>
