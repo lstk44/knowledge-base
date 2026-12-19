@@ -32,10 +32,14 @@ knowledge-base/
 ├── obsidian-templates/ ← not published; templates for Obsidian's Templates plugin
 ├── static/
 │   └── lessons/        ← interactive HTML from html-anything, copied to the site unchanged
-│       ├── linear-regression.html            ← single-file lesson
-│       └── bias-variance/                    ← lesson with assets/
-│           ├── output.html
-│           └── assets/
+│       ├── data-science-ml/                  ← same area folders as content/
+│       │   ├── holdout-method.html           ← single-file lesson
+│       │   └── bias-variance/                ← lesson with assets/
+│       │       ├── output.html
+│       │       └── assets/
+│       ├── infrastructure-cloud/
+│       ├── data-engineering/
+│       └── software-devops/
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml  ← build + publish on every push to main
@@ -50,7 +54,7 @@ Verify folder names and commands against the Quartz documentation when we implem
 ## Step by step
 
 1. **Write.** Open `content/` in Obsidian. Write notes in Markdown and link them with `[[...]]`.
-2. **Demo.** Generate the lesson with html-anything, review it, and save it in `static/lessons/`. Link to it from a note with a normal Markdown link.
+2. **Demo.** Generate the lesson with html-anything, review it, and save it in `static/lessons/<area>/` (the same area folder as its note). Link to it from a note with a normal Markdown link.
 3. **Commit and push** to `main`.
 4. **Build.** A GitHub Actions workflow starts automatically. It checks out the repo, installs Quartz, and runs the build. The output goes to `public/`.
 5. **Publish.** The workflow uploads `public/` to GitHub Pages.
@@ -113,7 +117,7 @@ The agent follows a written rulebook in the vault. It covers:
 3. **Naming.** Lowercase, hyphenated file names, matching the note title (`mean-squared-error.md`). Folder names use the same slugs as the areas.
 4. **Frontmatter.** Start from a template. Every note has `title`, `topic`, `type` (concept, method, lesson, cheatsheet, tool or index), `status` (draft or reviewed) and `tags`.
 5. **Links.** Each note links to at least two related notes with `[[...]]`, and links to its topic index.
-6. **Lessons.** Every interactive lesson is generated with html-anything, saved under `static/lessons/` (in a subfolder if it has `assets/`), and has a Markdown note from `obsidian-templates/lesson.md` that links to it. The agent never edits generated lesson HTML by hand; it regenerates or flags the problem.
+6. **Lessons.** Every interactive lesson is generated with html-anything, saved under `static/lessons/<area>/<subfolder>/` to match its note's folders (in a further subfolder if it has `assets/`), and is embedded in its topic note in an `## Interactive Lesson` section, with no separate lesson note. The agent never edits generated lesson HTML by hand; it regenerates or flags the problem.
 7. **Plain Markdown.** No Obsidian plugin syntax such as Dataview, so the note still renders on the site.
 8. **Status.** New notes start as `status: draft`. Only you change them to `reviewed`.
 
@@ -158,4 +162,4 @@ The agent follows a written rulebook in the vault. It covers:
 2. Add Quartz from its template and configure it for `content/`.
 3. Write the root `CLAUDE.md` with the conventions above, outside `content/` so Quartz doesn't publish it.
 4. Add the Actions workflow and enable Pages with GitHub Actions as the source.
-5. Generate the first lesson with html-anything, save it under `static/lessons/`, add its linked note, and check the deployed site and graph view.
+5. Generate the first lesson with html-anything, save it under `static/lessons/<area>/`, add its linked note, and check the deployed site and graph view.
