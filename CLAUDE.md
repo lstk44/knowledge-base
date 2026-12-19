@@ -25,7 +25,7 @@ Use this procedure whenever the owner asks for a new topic note.
 1. **Branch.** Create `topic/<slug>` from an up-to-date `main`. Never draft on `main`.
 2. **Check.** Search `content/` for an existing note on the topic. If one exists, extend it instead of creating a new one.
 3. **Place.** Choose the area using the placement rule, and create the file from the matching template in `obsidian-templates/`.
-4. **Link.** Find related notes in `content/` and link at least two of them, plus the topic hub. Do not invent note titles. Link only to notes that exist.
+4. **Link.** Link the topic hub. Where related notes exist in `content/`, link them too. Do not invent note titles. Link only to notes that exist.
 5. **Draft.** Set `status: draft`. Write the note in plain Markdown. Do not generate a lesson unless the owner asks for one.
 6. **Consult.** Do not commit or push. Report the files created or changed, the links added, and any open questions, then wait for the owner's go-ahead.
 7. **Commit and open a pull request (only after the owner approves).** Commit with the fixed Co-Authored-By line, push the branch, and open a pull request into `main` marked as a draft. The owner reviews, changes status to `reviewed` and merges.
@@ -37,25 +37,30 @@ Quartz builds the public site from `content/`. Notes are plain Markdown for Obsi
 - **Areas.** Use one of: `data-science-ml/`, `infrastructure-cloud/`, `data-engineering/`, `software-devops/`. Everything else goes in `content/index.md` or a new area only after the owner agrees.
 - **Placement.** File a note under the area you would study it for. Use tags for topics that cross areas. Standalone methods such as gradient descent get their own note, not a subfolder under another topic.
 - **Folders.** Keep a topic as one note while it is short. Create a topic folder with an `index.md` hub only when the topic reaches three notes.
+- **Subfolders.** Additional subfolders may be created in `content/` and in `static/`. Name each subfolder after the note's `topic` field in its frontmatter, as a lowercase hyphenated slug (for example `topic: Model evaluation` gives `model-evaluation/`). Put the matching lesson HTML under the same slug in `static/lessons/`.
 - **Check first.** Search `content/` for an existing note on the topic before creating one. Extend it rather than duplicate.
 - **Naming.** Lowercase, hyphenated file names that match the note title, for example `mean-squared-error.md`. Folder names use the area slugs above.
 - **Frontmatter.** Start from a template in `obsidian-templates/`. Every note has `title`, `topic`, `type`, `status` and `tags`.
   - `type` is one of `concept`, `method`, `lesson`, `cheatsheet`, `tool`, `index`.
   - `status` is `draft` for new notes. Only the owner changes it to `reviewed`.
-- **Links.** Each note links to at least two related notes with `[[...]]`, and to its topic hub. Use the note titles exactly.
+- **Links.** Each note links to its topic hub with `[[...]]`, and to related notes where they exist. Use the note titles exactly.
 - **Plain Markdown.** Do not use Obsidian plugin syntax such as Dataview or plugin-only callouts. Use standard Markdown and standard callouts only.
-- **Lessons.** Every interactive lesson has a Markdown note from `obsidian-templates/lesson.md` that links to its HTML file in `static/lessons/`.
+- **Lessons.** An interactive lesson is part of its topic note. Do not create a separate lesson note. In the topic note:
+  - Set `lesson:` in the frontmatter to the HTML path.
+  - Put a link callout to the HTML at the top of the note, after the frontmatter and before the summary.
+  - Add a `## Interactive Lesson` section, built from the section in `obsidian-templates/lesson.md`, with a "What to try" list and the embedded HTML.
+  - The HTML path is `static/lessons/<area>/<subfolder>/<lesson>.html`, matching the note's folders.
 
 ## Generated HTML
 
-- Interactive lessons and pages are made with the html-anything skill. Save the output in `static/lessons/` (a subfolder if it has `assets/`).
+- Interactive lessons and pages are made with the html-anything skill. Save the output in `static/lessons/<area>/<subfolder>/`, using the same area and subfolder as the note, for example `static/lessons/data-science-ml/model-evaluation/`. If it has `assets/`, put it in a further subfolder named after the lesson.
 - Each generated file is a single self-contained HTML file: inline CSS and JavaScript, and no external network calls unless the owner asks.
 - Keep hand edits to generated HTML minimal, so the page can be regenerated. When a fix is needed, prefer changing the request and regenerating.
 - Check the maths and code in every lesson before it is linked from a note. The skill does not verify them.
 
 ## Colour palette for generated HTML
 
-All HTML pages made in this repo use this palette. Use these as the main colours, and do not introduce other brand colours.
+All HTML pages made in this repo use this palette as their main colours. Other colours may be used where they help, for example to tell apart extra chart series. Keep them few and consistent across pages.
 
 | Role | Colour |
 |---|---|
@@ -67,8 +72,8 @@ All HTML pages made in this repo use this palette. Use these as the main colours
 Rules:
 
 - The background is always off-white `#fafaf8`. Do not add a dark theme or switch the background for dark mode.
-- Define these as CSS custom properties in `:root` (for example `--bg`, `--primary`, `--ink`), and use only those variables for colour.
+- Define these as CSS custom properties in `:root` (for example `--bg`, `--primary`, `--ink`), and use those variables for the main colours. Define any other colour as a custom property in `:root` too, so each page's colours are in one place.
 - Use the primary colour sparingly, for actions and key values. Use the ink colour for everything else.
 - Keep text contrast WCAG AA. Terracotta `#d97757` on `#fafaf8` is lower contrast for small text, so use it for large text, buttons with ink text, and graphics. Use `#141413` for body copy.
-- Derived tints (for panels, borders and grid lines) may be made from these three colours with opacity, and nothing else.
+- Derived tints (for panels, borders and grid lines) may be made from these colours with opacity.
 - The style-specific colours of html-anything styles (teaching teal, Clockless orange and others) do not apply in this repo. Use this palette instead, even when a style prompt provides its own tokens.

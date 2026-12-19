@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en" data-ha-style="teaching">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson: The holdout method</title>
+<style>
+:root {
+  --bg: #fafaf8;
+  --primary: #d97757;
+  --ink: #141413;
+  --secondary: #cbcadb;
+  --panel: rgba(203, 202, 219, 0.22);
+  --line: rgba(20, 20, 19, 0.16);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+header.lesson-head { max-width: 1200px; margin: 0 auto; padding: 24px 20px 4px; }
+h1 { font-size: 1.8rem; margin: 0.2rem 0 0.4rem; }
+h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
+.objective { margin: 0; max-width: 72ch; }
+.lesson-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 16px auto;
+  padding: 0 20px;
+  align-items: start;
+}
+.lesson-shell.lower { grid-template-columns: 1fr 1fr; }
+@media (max-width: 960px) {
+  .lesson-shell, .lesson-shell.lower { grid-template-columns: 1fr; }
+}
+.step-rail, .lesson-stage, .inspector, .concept-drawer, .check-yourself, .recap-strip {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.step-rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.step-rail button { width: 100%; text-align: left; }
+button, select, input[type="range"] { font: inherit; }
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+button[aria-pressed="true"], .primary-btn { background: var(--primary); }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.try-control { margin-bottom: 16px; }
+.try-control label, .try-control .legend { display: block; font-weight: 600; margin-bottom: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { flex: 1 1 auto; }
+select { min-height: 44px; padding: 6px 10px; border: 1px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); }
+input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 44px; }
+.lesson-stage svg { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; margin: 10px 0; }
+.legend-row span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--ink); }
+.legend-row .k-train::before { background: var(--ink); }
+.legend-row .k-hold::before { background: var(--primary); }
+.legend-row .k-val::before { background: var(--secondary); }
+.stage-note { font-size: 0.97rem; margin: 10px 0 0; }
+.seed-bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin-top: 12px; border-bottom: 1px solid var(--ink); }
+.seed-bars .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 0.75rem; }
+.seed-bars .bar i { display: block; width: 100%; background: var(--primary); border: 1px solid var(--ink); border-radius: 4px 4px 0 0; }
+.seed-bars .bar.current i { background: var(--ink); }
+.seed-bars .bar span { margin-top: 4px; }
+.degree-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+.degree-table th, .degree-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.degree-table tr.chosen td { font-weight: 700; }
+dl.readout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 0; }
+dl.readout dt { color: var(--ink); }
+dl.readout dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.formula { margin: 12px 0 0; padding: 10px; border-radius: 8px; border: 1px dashed var(--ink); font-size: 0.95rem; }
+.concept-drawer { display: grid; gap: 12px; }
+.concept-drawer h3 { font-size: 1rem; margin: 0 0 4px; }
+.concept-drawer p { margin: 0; font-size: 0.95rem; }
+.check-yourself fieldset { border: 0; padding: 0; margin: 0; }
+.check-yourself legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.check-yourself label { display: block; padding: 6px 0; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.feedback { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+.recap-strip ol, .recap-strip ul { margin: 0 0 0 1.2rem; padding: 0; }
+.recap-strip li { margin-bottom: 4px; }
+svg text { fill: var(--ink); font-size: 12px; }
+svg .grid { stroke: var(--line); }
+svg .axis { stroke: var(--ink); stroke-width: 1; }
+svg .curve { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+svg .resid { stroke: var(--primary); stroke-width: 2; stroke-dasharray: 3 3; }
+svg .pt { stroke: var(--ink); stroke-width: 1; }
+svg .pt-train { fill: var(--ink); }
+svg .pt-hold { fill: var(--primary); }
+svg .pt-val { fill: var(--secondary); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="lesson-head">
+  <h1>The holdout method</h1>
+  <p class="objective"><strong>Objective:</strong> understand why we fit a model on one part of the data and measure it on a separate, unseen part, and why that measurement estimates how the model will do on new data.</p>
+</header>
+
+<main>
+<section class="lesson-shell" aria-label="Lesson workbench">
+
+  <nav class="step-rail" aria-label="Lesson steps">
+    <h2>Steps</h2>
+    <ol>
+      <li><button type="button" data-step="1" aria-pressed="true">1. Split the data</button></li>
+      <li><button type="button" data-step="2" aria-pressed="false">2. Fit on the training set</button></li>
+      <li><button type="button" data-step="3" aria-pressed="false">3. Measure on the holdout set</button></li>
+      <li><button type="button" data-step="4" aria-pressed="false">4. Change the seed</button></li>
+      <li><button type="button" data-step="5" aria-pressed="false">5. Add a validation set</button></li>
+    </ol>
+  </nav>
+
+  <div class="lesson-stage" aria-label="Model stage">
+    <div id="stage"></div>
+    <div class="legend-row" aria-hidden="true">
+      <span class="k-train">Training</span>
+      <span class="k-hold">Holdout / test</span>
+      <span class="k-val">Validation (three-way only)</span>
+    </div>
+    <p class="stage-note" id="stage-note" aria-live="polite"></p>
+  </div>
+
+  <aside class="inspector" aria-label="Controls and readings">
+    <div class="try-control">
+      <label for="frac">Share held out: <span id="frac-out">20%</span></label>
+      <input type="range" id="frac" min="10" max="40" step="5" value="20">
+    </div>
+    <div class="try-control">
+      <label for="seed">Random seed (reshuffles the split)</label>
+      <select id="seed">
+        <option value="1">Seed 1</option><option value="2">Seed 2</option><option value="3">Seed 3</option>
+        <option value="4">Seed 4</option><option value="5">Seed 5</option><option value="6">Seed 6</option>
+        <option value="7">Seed 7</option><option value="8">Seed 8</option><option value="9">Seed 9</option>
+        <option value="10">Seed 10</option>
+      </select>
+    </div>
+    <div class="try-control">
+      <div class="legend" id="mode-label">Split type</div>
+      <div class="seg" role="group" aria-labelledby="mode-label">
+        <button type="button" id="mode-two" aria-pressed="true">Train + holdout</button>
+        <button type="button" id="mode-three" aria-pressed="false">Train + validation + test</button>
+      </div>
+    </div>
+    <dl class="readout" id="readout"></dl>
+    <p class="formula" id="formula"></p>
+  </aside>
+
+</section>
+
+<section class="lesson-shell lower" aria-label="Concepts and check">
+  <div class="concept-drawer" aria-label="Concept cards">
+    <article>
+      <h3>Key terms</h3>
+      <p><strong>Training set</strong>: examples the model learns from. <strong>Holdout set</strong>: examples kept back and used only for measuring. <strong>Generalisation</strong>: how well the model does on data it has not seen.</p>
+    </article>
+    <article>
+      <h3>Misconception</h3>
+      <p>A low error on the training set does not show the model generalises. A model can memorise its training points and still do badly on the holdout set.</p>
+    </article>
+    <article>
+      <h3>Why this matters</h3>
+      <p>Every holdout score is one random draw. Changing the seed moves the score (see step 4), so treat one split as an estimate with uncertainty, not a fact.</p>
+    </article>
+  </div>
+
+  <div class="check-yourself">
+    <fieldset>
+      <legend>Check yourself</legend>
+      <p>You try six models and keep the one with the lowest holdout score, then report that score. Why is the reported score too optimistic?</p>
+      <label><input type="radio" name="q1" value="a"> The holdout set is too small.</label>
+      <label><input type="radio" name="q1" value="b"> The holdout set was used to choose the model, so it no longer tests unseen data.</label>
+      <label><input type="radio" name="q1" value="c"> Holdout scores are always too high.</label>
+    </fieldset>
+    <p class="feedback" id="feedback" aria-live="polite"></p>
+  </div>
+
+  <div class="recap-strip">
+    <h2>Recap</h2>
+    <p><strong>Three takeaways</strong></p>
+    <ol>
+      <li>Fit on the training set only; the holdout set is never used for fitting.</li>
+      <li>The holdout error is the mean squared gap between prediction and outcome over the held-out examples.</li>
+      <li>Choose the model using a validation set, and report the test set once.</li>
+    </ol>
+    <p><strong>Common misconception:</strong> a single split gives a precise, final answer. It gives one noisy estimate.</p>
+    <p><strong>Next to explore:</strong> cross-validation, which repeats the split to reduce that noise.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var N = 60, W = 560, H = 380, PAD = 44, YMIN = -2, YMAX = 2;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Fixed dataset: y = 0.5 + x - 0.8 x^2 + Gaussian noise (sd 0.15), x in [-1, 1].
+  function makeData() {
+    var rnd = mulberry32(2026), pts = [];
+    for (var i = 0; i < N; i++) {
+      var x = rnd() * 2 - 1;
+      var u1 = Math.max(rnd(), 1e-9), u2 = rnd();
+      var z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      pts.push({ x: x, y: 0.5 + x - 0.8 * x * x + 0.15 * z });
+    }
+    return pts;
+  }
+  var DATA = makeData();
+
+  // Shuffle indices with the chosen seed. The seed changes the split, not the data.
+  function shuffledIndices(seed) {
+    var rnd = mulberry32(seed * 104729 + 7), idx = [];
+    for (var i = 0; i < N; i++) idx.push(i);
+    for (var j = N - 1; j > 0; j--) {
+      var k = Math.floor(rnd() * (j + 1));
+      var tmp = idx[j]; idx[j] = idx[k]; idx[k] = tmp;
+    }
+    return idx;
+  }
+
+  // Least squares polynomial of degree d, solved from the normal equations.
+  function fit(points, d) {
+    var k = d + 1, A = [], b = [], r, c, j, i;
+    for (r = 0; r < k; r++) { A.push(new Array(k).fill(0)); b.push(0); }
+    points.forEach(function (p) {
+      var row = [], v = 1;
+      for (j = 0; j < k; j++) { row.push(v); v *= p.x; }
+      for (i = 0; i < k; i++) {
+        b[i] += row[i] * p.y;
+        for (j = 0; j < k; j++) A[i][j] += row[i] * row[j];
+      }
+    });
+    for (c = 0; c < k; c++) {
+      var piv = c;
+      for (r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      var t = A[c]; A[c] = A[piv]; A[piv] = t;
+      var tb = b[c]; b[c] = b[piv]; b[piv] = tb;
+      for (r = c + 1; r < k; r++) {
+        var f = A[r][c] / A[c][c];
+        for (j = c; j < k; j++) A[r][j] -= f * A[c][j];
+        b[r] -= f * b[c];
+      }
+    }
+    var w = new Array(k).fill(0);
+    for (r = k - 1; r >= 0; r--) {
+      var s = b[r];
+      for (j = r + 1; j < k; j++) s -= A[r][j] * w[j];
+      w[r] = s / A[r][r];
+    }
+    return w;
+  }
+
+  function predict(w, x) {
+    var s = 0, v = 1;
+    for (var i = 0; i < w.length; i++) { s += w[i] * v; v *= x; }
+    return s;
+  }
+
+  // Holdout estimate: (1/m) * sum of squared errors over the m held-out examples.
+  function mse(w, points) {
+    if (points.length === 0) return NaN;
+    var s = 0;
+    points.forEach(function (p) { var e = p.y - predict(w, p.x); s += e * e; });
+    return s / points.length;
+  }
+
+  function fmt(v) { return isNaN(v) ? "n/a" : v.toFixed(3); }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function sx(x) { return PAD + (x + 1) / 2 * (W - 2 * PAD); }
+  function sy(y) { return H - PAD - (clamp(y, YMIN, YMAX) - YMIN) / (YMAX - YMIN) * (H - 2 * PAD); }
+
+  var state = { frac: 0.2, seed: 1, mode: "two", step: 1 };
+
+  // Holdout score for each seed, two-way split, degree 2. Shows how much one split varies.
+  function seedScores(frac) {
+    var m = Math.round(N * frac), out = [];
+    for (var s = 1; s <= 10; s++) {
+      var idx = shuffledIndices(s);
+      var hold = idx.slice(0, m).map(function (i) { return DATA[i]; });
+      var train = idx.slice(m).map(function (i) { return DATA[i]; });
+      out.push(mse(fit(train, 2), hold));
+    }
+    return out;
+  }
+
+  function compute() {
+    var m = Math.round(N * state.frac);
+    var idx = shuffledIndices(state.seed);
+    var test = idx.slice(0, m).map(function (i) { return DATA[i]; });
+    var val = [], train, w, table = null, chosen = 2, valMSE = NaN;
+
+    if (state.mode === "two") {
+      train = idx.slice(m).map(function (i) { return DATA[i]; });
+      w = fit(train, 2);
+    } else {
+      val = idx.slice(m, 2 * m).map(function (i) { return DATA[i]; });
+      train = idx.slice(2 * m).map(function (i) { return DATA[i]; });
+      table = [];
+      for (var d = 1; d <= 6; d++) {
+        var wd = fit(train, d);
+        table.push({ d: d, w: wd, e: mse(wd, val) });
+      }
+      var best = table[0];
+      table.forEach(function (row) { if (row.e < best.e) best = row; });
+      w = best.w; chosen = best.d; valMSE = best.e;
+    }
+
+    return {
+      m: m, idx: idx, test: test, val: val, train: train, w: w,
+      trainMSE: mse(w, train), testMSE: mse(w, test),
+      table: table, chosen: chosen, valMSE: valMSE
+    };
+  }
+
+  function renderStage(r) {
+    var testSet = new Set(r.idx.slice(0, r.m));
+    var valSet = new Set(state.mode === "three" ? r.idx.slice(r.m, 2 * r.m) : []);
+    var parts = [];
+    parts.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Scatter plot of ' + N + ' examples with the fitted curve">');
+    // grid and axes
+    [-1, -0.5, 0, 0.5, 1].forEach(function (gx) {
+      parts.push('<line class="grid" x1="' + sx(gx) + '" y1="' + PAD + '" x2="' + sx(gx) + '" y2="' + (H - PAD) + '"/>');
+    });
+    [-2, -1, 0, 1, 2].forEach(function (gy) {
+      parts.push('<line class="grid" x1="' + PAD + '" y1="' + sy(gy) + '" x2="' + (W - PAD) + '" y2="' + sy(gy) + '"/>');
+    });
+    parts.push('<line class="axis" x1="' + PAD + '" y1="' + (H - PAD) + '" x2="' + (W - PAD) + '" y2="' + (H - PAD) + '"/>');
+    parts.push('<line class="axis" x1="' + PAD + '" y1="' + PAD + '" x2="' + PAD + '" y2="' + (H - PAD) + '"/>');
+    parts.push('<text x="' + (W / 2) + '" y="' + (H - 12) + '" text-anchor="middle">x (input)</text>');
+    parts.push('<text x="14" y="' + (H / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (H / 2) + ')">y (outcome)</text>');
+
+    var dim = state.step === 2 || state.step === 3;
+    // residuals for the test/holdout set, from step 3 onwards
+    if (state.step >= 3) {
+      DATA.forEach(function (p, i) {
+        if (!testSet.has(i)) return;
+        var yhat = predict(r.w, p.x);
+        parts.push('<line class="resid" x1="' + sx(p.x) + '" y1="' + sy(p.y) + '" x2="' + sx(p.x) + '" y2="' + sy(yhat) + '"/>');
+      });
+    }
+    // fitted curve, from step 2 onwards
+    if (state.step >= 2) {
+      var pts = [];
+      for (var k = 0; k <= 100; k++) {
+        var x = -1 + 2 * k / 100;
+        pts.push(sx(x).toFixed(1) + ',' + sy(predict(r.w, x)).toFixed(1));
+      }
+      parts.push('<polyline class="curve" points="' + pts.join(' ') + '"/>');
+    }
+    // points
+    DATA.forEach(function (p, i) {
+      var role = testSet.has(i) ? "hold" : (valSet.has(i) ? "val" : "train");
+      var op = (dim && role !== "train") ? 0.3 : 1;
+      if (state.step === 1) op = 1;
+      parts.push('<circle class="pt pt-' + role + '" cx="' + sx(p.x).toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="5.5" opacity="' + op + '"/>');
+    });
+    parts.push('</svg>');
+    document.getElementById("stage").innerHTML = parts.join("");
+  }
+
+  var NOTES = {
+    1: "Each dot is one example. Before fitting anything, the holdout method sets aside a random share of the dots. Highlighted dots are held out; dark dots will train the model.",
+    2: "The curve is fitted using only the dark dots. The highlighted dots are not used at all while the curve is fitted.",
+    3: "Each dashed segment is a residual: the gap between a held-out point and the curve. The holdout error is the mean of their squares, taken over the m held-out examples.",
+    4: "Changing the seed reshuffles which examples are held out. The same model gets a different score each time. The bars show the holdout score for seeds 1 to 10 at this share held out.",
+    5: "Add a validation set. Choose the complexity (polynomial degree) using the validation dots, then report the test dots once, for the chosen degree."
+  };
+
+  function renderNote(r) {
+    var note = document.getElementById("stage-note");
+    var html = NOTES[state.step];
+    if (state.step === 4) {
+      var scores = seedScores(state.frac);
+      var max = Math.max.apply(null, scores);
+      html += '<div class="seed-bars" role="list" aria-label="Holdout score for seeds 1 to 10">';
+      scores.forEach(function (s, i) {
+        var cur = (i + 1 === state.seed) ? " current" : "";
+        var h = Math.max(4, (s / max) * 100);
+        html += '<div class="bar' + cur + '" role="listitem"><i style="height:' + h.toFixed(0) + '%" title="Seed ' + (i + 1) + ': ' + fmt(s) + '"></i><span>' + (i + 1) + '</span></div>';
+      });
+      var mean = scores.reduce(function (a, b) { return a + b; }, 0) / scores.length;
+      html += '</div><p class="stage-note">Mean over seeds 1 to 10: <strong>' + fmt(mean) + '</strong>. Highest: <strong>' + fmt(max) + '</strong>. Lowest: <strong>' + fmt(Math.min.apply(null, scores)) + '</strong>.</p>';
+    }
+    if (state.step === 5 || state.mode === "three") {
+      if (r.table) {
+        html += '<table class="degree-table"><caption>Validation error by polynomial degree. The chosen degree has the lowest validation error.</caption><thead><tr><th scope="col">Degree</th><th scope="col">Validation MSE</th><th scope="col">Chosen</th></tr></thead><tbody>';
+        r.table.forEach(function (row) {
+          var ch = row.d === r.chosen;
+          html += '<tr class="' + (ch ? "chosen" : "") + '"><td>' + row.d + '</td><td>' + fmt(row.e) + '</td><td>' + (ch ? "yes" : "") + '</td></tr>';
+        });
+        html += '</tbody></table>';
+      }
+    }
+    note.innerHTML = html;
+  }
+
+  function renderReadout(r) {
+    var rows = [
+      ["Training examples", r.train.length],
+      [state.mode === "two" ? "Holdout examples (m)" : "Test examples (m)", r.m],
+      ["Training MSE", fmt(r.trainMSE)]
+    ];
+    if (state.mode === "three") {
+      rows.push(["Chosen degree", r.chosen]);
+      rows.push(["Validation MSE", fmt(r.valMSE)]);
+      rows.push(["Test MSE (report once)", fmt(r.testMSE)]);
+    } else {
+      rows.push(["Holdout MSE", fmt(r.testMSE)]);
+    }
+    document.getElementById("readout").innerHTML = rows.map(function (row) {
+      return "<dt>" + row[0] + "</dt><dd>" + row[1] + "</dd>";
+    }).join("");
+    var f = document.getElementById("formula");
+    f.textContent = state.mode === "two"
+      ? "Holdout estimate = (1/m) × Σ (yᵢ − f̂(xᵢ))², summed over the m held-out examples. The model is a degree-2 curve fitted on the training set only."
+      : "The model is chosen by validation MSE, then the test MSE is computed once. Test examples are never used to choose the degree.";
+  }
+
+  function update() {
+    var r = compute();
+    renderStage(r);
+    renderNote(r);
+    renderReadout(r);
+    document.querySelectorAll("[data-step]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-step")) === state.step));
+    });
+    document.getElementById("mode-two").setAttribute("aria-pressed", String(state.mode === "two"));
+    document.getElementById("mode-three").setAttribute("aria-pressed", String(state.mode === "three"));
+  }
+
+  document.querySelectorAll("[data-step]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.step = Number(b.getAttribute("data-step"));
+      if (state.step === 5) state.mode = "three";
+      update();
+    });
+  });
+
+  var frac = document.getElementById("frac");
+  frac.addEventListener("input", function () {
+    state.frac = Number(frac.value) / 100;
+    document.getElementById("frac-out").textContent = frac.value + "%";
+    update();
+  });
+
+  var seed = document.getElementById("seed");
+  seed.addEventListener("change", function () {
+    state.seed = Number(seed.value);
+    update();
+  });
+
+  document.getElementById("mode-two").addEventListener("click", function () { state.mode = "two"; update(); });
+  document.getElementById("mode-three").addEventListener("click", function () { state.mode = "three"; update(); });
+
+  var FEEDBACK = {
+    a: "Not quite. Size matters for how precise the estimate is, but this is not the problem here.",
+    b: "Correct. Once the holdout set has guided the choice, its score is biased. Choose with a validation set and report the test set once.",
+    c: "Not quite. Holdout scores are not systematically high; the issue is that the holdout set was used for selection."
+  };
+  document.querySelectorAll('input[name="q1"]').forEach(function (input) {
+    input.addEventListener("change", function () {
+      document.getElementById("feedback").textContent = FEEDBACK[input.value];
+    });
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
