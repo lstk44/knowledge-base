@@ -48,7 +48,7 @@ Quartz builds the public site from `content/`. Notes are plain Markdown for Obsi
 - **Lessons.** An interactive lesson is part of its topic note. Do not create a separate lesson note. In the topic note:
   - Set `lesson:` in the frontmatter to the HTML path.
   - Put a link callout to the HTML at the top of the note, after the frontmatter and before the summary.
-  - Add a `## Interactive Lesson` section, built from the section in `obsidian-templates/lesson.md`, with a "What to try" list. Do not embed the HTML in the note (no `<iframe>`). The link callout at the top is the only link to the lesson.
+  - Do not add an "Interactive Lesson" section or a "What to try" list to the note. Do not embed the HTML in the note (no `<iframe>`). The link callout at the top is the only link to the lesson.
   - The HTML path is `static/lessons/<area>/<subfolder>/<lesson>.html`, matching the note's folders.
 
 ## Generated HTML
