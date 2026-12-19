@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson: Decision trees</title>
+<style>
+:root {
+  --bg: #fafaf8;
+  --primary: #d97757;
+  --ink: #141413;
+  --secondary: #cbcadb;
+  --panel: rgba(203, 202, 219, 0.22);
+  --line: rgba(20, 20, 19, 0.16);
+  --tint-1: rgba(217, 119, 87, 0.22);
+  --tint-0: rgba(203, 202, 219, 0.5);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+header.lesson-head { max-width: 1200px; margin: 0 auto; padding: 24px 20px 4px; }
+h1 { font-size: 1.8rem; margin: 0.2rem 0 0.4rem; }
+h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
+h3 { font-size: 1rem; margin: 0 0 4px; }
+.objective { margin: 0; max-width: 72ch; }
+.back-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 8px; background: var(--primary); color: var(--ink); text-decoration: none; font-weight: 600; }
+.back-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.lesson-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 16px auto;
+  padding: 0 20px;
+  align-items: start;
+}
+.lesson-shell.lower { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) {
+  .lesson-shell, .lesson-shell.lower { grid-template-columns: 1fr; }
+}
+.lesson-stage, .inspector, .concept-drawer, .check-yourself, .recap-strip {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.concept-drawer { display: grid; gap: 12px; }
+.concept-drawer p { margin: 0; font-size: 0.95rem; }
+button, input[type="range"] { font: inherit; }
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.try-control { margin-bottom: 16px; }
+.try-control label { display: block; font-weight: 600; margin-bottom: 6px; }
+.try-control .hint { font-size: 0.9rem; margin: 4px 0 0; }
+input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 44px; }
+.lesson-stage svg { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; margin: 10px 0; }
+.legend-row span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--ink); }
+.legend-row .k-0::before { background: var(--secondary); }
+.legend-row .k-1::before { background: var(--primary); }
+.legend-row .k-test::before { background: var(--bg); }
+.stage-note { font-size: 0.97rem; margin: 10px 0 0; }
+dl.readout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 0; }
+dl.readout dt { color: var(--ink); }
+dl.readout dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+pre.tree-text { margin: 12px 0 0; padding: 10px; border-radius: 8px; border: 1px dashed var(--ink); font: 0.88rem/1.5 ui-monospace, Consolas, "Courier New", monospace; white-space: pre; overflow-x: auto; }
+.check-yourself fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.check-yourself legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.check-yourself label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.feedback { margin: 0 0 12px; font-weight: 600; min-height: 1.5em; }
+.recap-strip ol { margin: 0 0 0 1.2rem; padding: 0; }
+.recap-strip li { margin-bottom: 4px; }
+svg text { fill: var(--ink); font-size: 12px; }
+svg .axis { stroke: var(--ink); stroke-width: 1; }
+svg .region-1 { fill: var(--tint-1); }
+svg .region-0 { fill: var(--tint-0); }
+svg .split { stroke: var(--ink); stroke-width: 2; }
+svg .pt-0 { fill: var(--secondary); stroke: var(--ink); stroke-width: 1; }
+svg .pt-1 { fill: var(--primary); stroke: var(--ink); stroke-width: 1; }
+svg .pt-test { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="lesson-head">
+  <a class="back-btn" href="../../../../data-science-ml/supervised-learning/decision-trees">&larr; Back to the note</a>
+  <h1>Decision trees</h1>
+  <p class="objective"><strong>Objective:</strong> see how a tree splits the inputs into regions, how depth changes those regions, and why a deep tree can fit the training points but fail on new ones.</p>
+</header>
+
+<main>
+<section class="lesson-shell" aria-label="Lesson workbench">
+
+  <div class="lesson-stage" aria-label="Tree stage">
+    <div id="stage"></div>
+    <div class="legend-row" aria-hidden="true">
+      <span class="k-0">Class 0 (training)</span>
+      <span class="k-1">Class 1 (training)</span>
+      <span class="k-test">Hollow: unseen test points</span>
+    </div>
+    <p class="stage-note" id="stage-note" aria-live="polite"></p>
+    <pre class="tree-text" id="tree" aria-label="The tree as rules"></pre>
+  </div>
+
+  <aside class="inspector" aria-label="Controls and readings">
+    <div class="try-control">
+      <label for="depth">Maximum depth: <span id="depth-out"></span></label>
+      <input type="range" id="depth" min="0" max="4" step="1" value="2">
+      <p class="hint">How many questions the tree may ask in a row.</p>
+    </div>
+    <dl class="readout" id="readout"></dl>
+  </aside>
+
+</section>
+
+<section class="lesson-shell lower" aria-label="Concepts and check">
+  <div class="concept-drawer" aria-label="Concept cards">
+    <article>
+      <h3>Key terms</h3>
+      <p><strong>Split</strong>: a yes-or-no question on one input, such as x1 ≤ 5. <strong>Leaf</strong>: an end point that gives the prediction. <strong>Impurity</strong>: how mixed the classes are in a node.</p>
+    </article>
+    <article>
+      <h3>Misconception</h3>
+      <p>A tree with more splits is not automatically better. Each extra split can follow noise in the training points, so the training score rises while the score on new points can fall.</p>
+    </article>
+    <article>
+      <h3>Why this matters</h3>
+      <p>The depth setting is a choice you make. Pick it by looking at the score on points the tree was not trained on, not the training score.</p>
+    </article>
+  </div>
+
+  <div class="check-yourself">
+    <fieldset>
+      <legend>Check yourself 1 of 3</legend>
+      <p>What makes one split better than another?</p>
+      <label><input type="radio" name="q1" value="a"> It leaves both child groups purer, with lower weighted Gini impurity.</label>
+      <label><input type="radio" name="q1" value="b"> It makes the two child groups the same size.</label>
+      <label><input type="radio" name="q1" value="c"> It uses several inputs at once.</label>
+    </fieldset>
+    <p class="feedback" id="feedback1" aria-live="polite"></p>
+    <fieldset>
+      <legend>Check yourself 2 of 3</legend>
+      <p>Set the depth high. The filled training points are classified well, but the hollow test points are not. What is happening?</p>
+      <label><input type="radio" name="q2" value="a"> Overfitting: the tree has learned the noise in the training points.</label>
+      <label><input type="radio" name="q2" value="b"> The test points are labelled wrongly.</label>
+      <label><input type="radio" name="q2" value="c"> Deeper trees always generalise better.</label>
+    </fieldset>
+    <p class="feedback" id="feedback2" aria-live="polite"></p>
+    <fieldset>
+      <legend>Check yourself 3 of 3</legend>
+      <p>What is the Gini impurity of a node where every example is class 1?</p>
+      <label><input type="radio" name="q3" value="a"> 0</label>
+      <label><input type="radio" name="q3" value="b"> 0.5</label>
+      <label><input type="radio" name="q3" value="c"> 1</label>
+    </fieldset>
+    <p class="feedback" id="feedback3" aria-live="polite"></p>
+  </div>
+
+  <div class="recap-strip">
+    <h2>Recap</h2>
+    <p><strong>Three takeaways</strong></p>
+    <ol>
+      <li>A tree grows by choosing, at each node, the split that most reduces the weighted Gini impurity.</li>
+      <li>Each leaf predicts the majority class of the training points that reach it.</li>
+      <li>Depth controls complexity: too deep memorises the training points, so check the test score.</li>
+    </ol>
+    <p><strong>Common misconception:</strong> the training accuracy shows how good the tree is. It only shows how well it fits the points it has already seen.</p>
+    <p><strong>Next to explore:</strong> the holdout method note, which explains how to set aside test points for this check.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var W = 420, H = 420, PAD = 40, DMIN = 0, DMAX = 10;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Fixed synthetic data. Class 1 where (x1 > 5 and x2 < 5) or (x1 < 3 and x2 > 7); 10% of labels flipped as noise.
+  function makeSet(seed, n) {
+    var rnd = mulberry32(seed), pts = [];
+    for (var i = 0; i < n; i++) {
+      var x1 = rnd() * 10, x2 = rnd() * 10;
+      var y = ((x1 > 5 && x2 < 5) || (x1 < 3 && x2 > 7)) ? 1 : 0;
+      if (rnd() < 0.1) y = 1 - y;
+      pts.push({ x1: x1, x2: x2, y: y });
+    }
+    return pts;
+  }
+  var TRAIN = makeSet(11, 60);
+  var TEST = makeSet(12, 60);
+
+  // Gini impurity: 1 - p1^2 - p0^2. A pure node gives 0.
+  function gini(pts) {
+    var n = pts.length;
+    if (n === 0) return 0;
+    var c1 = 0;
+    pts.forEach(function (p) { c1 += p.y; });
+    var p1 = c1 / n, p0 = 1 - p1;
+    return 1 - p1 * p1 - p0 * p0;
+  }
+
+  function majority(pts) {
+    var c1 = 0;
+    pts.forEach(function (p) { c1 += p.y; });
+    return (c1 * 2 >= pts.length) ? 1 : 0;
+  }
+
+  // Best split: try a threshold between neighbouring values of each feature, keep the lowest weighted Gini.
+  function bestSplit(pts) {
+    var best = null, n = pts.length, f, i;
+    var features = ["x1", "x2"];
+    for (f = 0; f < features.length; f++) {
+      var key = features[f];
+      var vals = pts.map(function (p) { return p[key]; }).sort(function (a, b) { return a - b; });
+      for (i = 0; i < vals.length - 1; i++) {
+        if (vals[i] === vals[i + 1]) continue;
+        var t = (vals[i] + vals[i + 1]) / 2;
+        var L = [], R = [];
+        pts.forEach(function (p) { (p[key] <= t ? L : R).push(p); });
+        if (L.length === 0 || R.length === 0) continue;
+        var score = (L.length * gini(L) + R.length * gini(R)) / n;
+        if (best === null || score < best.score) best = { feature: key, t: t, score: score };
+      }
+    }
+    return best;
+  }
+
+  // Grow the tree greedily until the depth limit, a pure node or too few points.
+  function build(pts, depth, box) {
+    var node = { pred: majority(pts), box: box, n: pts.length };
+    if (depth === 0 || pts.length < 4 || gini(pts) === 0) return node;
+    var s = bestSplit(pts);
+    if (s === null) return node;
+    var L = [], R = [];
+    pts.forEach(function (p) { (p[s.feature] <= s.t ? L : R).push(p); });
+    var lb = { x1: box.x1.slice(), x2: box.x2.slice() };
+    var rb = { x1: box.x1.slice(), x2: box.x2.slice() };
+    lb[s.feature][1] = s.t;
+    rb[s.feature][0] = s.t;
+    node.split = s;
+    node.left = build(L, depth - 1, lb);
+    node.right = build(R, depth - 1, rb);
+    return node;
+  }
+
+  function predict(node, p) {
+    while (node.split) {
+      node = p[node.split.feature] <= node.split.t ? node.left : node.right;
+    }
+    return node.pred;
+  }
+
+  function accuracy(tree, pts) {
+    var ok = 0;
+    pts.forEach(function (p) { if (predict(tree, p) === p.y) ok++; });
+    return ok / pts.length;
+  }
+
+  function leaves(node) {
+    return node.split ? leaves(node.left) + leaves(node.right) : 1;
+  }
+
+  function sx(v) { return PAD + (v - DMIN) / (DMAX - DMIN) * (W - 2 * PAD); }
+  function sy(v) { return H - PAD - (v - DMIN) / (DMAX - DMIN) * (H - 2 * PAD); }
+
+  function drawSVG(tree) {
+    var out = [], lv = [], sp = [];
+    // Collect leaves (regions) and splits (lines) from the tree.
+    (function walk(node) {
+      if (node.split) {
+        sp.push(node);
+        walk(node.left);
+        walk(node.right);
+      } else {
+        lv.push(node);
+      }
+    })(tree);
+
+    out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Scatter of training and test points with the tree regions and splits">');
+    lv.forEach(function (node) {
+      var b = node.box;
+      out.push('<rect class="region-' + node.pred + '" x="' + sx(b.x1[0]).toFixed(1) + '" y="' + sy(b.x2[1]).toFixed(1) + '" width="' + (sx(b.x1[1]) - sx(b.x1[0])).toFixed(1) + '" height="' + (sy(b.x2[0]) - sy(b.x2[1])).toFixed(1) + '"/>');
+    });
+    sp.forEach(function (node) {
+      var b = node.box, s = node.split;
+      if (s.feature === "x1") {
+        out.push('<line class="split" x1="' + sx(s.t).toFixed(1) + '" y1="' + sy(b.x2[0]).toFixed(1) + '" x2="' + sx(s.t).toFixed(1) + '" y2="' + sy(b.x2[1]).toFixed(1) + '"/>');
+      } else {
+        out.push('<line class="split" x1="' + sx(b.x1[0]).toFixed(1) + '" y1="' + sy(s.t).toFixed(1) + '" x2="' + sx(b.x1[1]).toFixed(1) + '" y2="' + sy(s.t).toFixed(1) + '"/>');
+      }
+    });
+    out.push('<line class="axis" x1="' + PAD + '" y1="' + (H - PAD) + '" x2="' + (W - PAD) + '" y2="' + (H - PAD) + '"/>');
+    out.push('<line class="axis" x1="' + PAD + '" y1="' + PAD + '" x2="' + PAD + '" y2="' + (H - PAD) + '"/>');
+    out.push('<text x="' + (W / 2) + '" y="' + (H - 10) + '" text-anchor="middle">feature x1</text>');
+    out.push('<text x="12" y="' + (H / 2) + '" text-anchor="middle" transform="rotate(-90 12 ' + (H / 2) + ')">feature x2</text>');
+    TRAIN.forEach(function (p) {
+      out.push('<circle class="pt-' + p.y + '" cx="' + sx(p.x1).toFixed(1) + '" cy="' + sy(p.x2).toFixed(1) + '" r="5"/>');
+    });
+    TEST.forEach(function (p) {
+      out.push('<circle class="pt-test" cx="' + sx(p.x1).toFixed(1) + '" cy="' + sy(p.x2).toFixed(1) + '" r="4.5"/>');
+    });
+    out.push('</svg>');
+    return out.join("");
+  }
+
+  function treeText(node, indent, label, out) {
+    var pad = new Array(indent + 1).join("    ");
+    if (node.split) {
+      out.push(pad + label + node.split.feature + " ≤ " + node.split.t.toFixed(2) + " ?");
+      treeText(node.left, indent + 1, "yes → ", out);
+      treeText(node.right, indent + 1, "no  → ", out);
+    } else {
+      out.push(pad + label + "predict class " + node.pred);
+    }
+    return out;
+  }
+
+  function pct(v) { return (v * 100).toFixed(0) + "%"; }
+
+  function update() {
+    var depth = Number(document.getElementById("depth").value);
+    document.getElementById("depth-out").textContent = String(depth);
+    var tree = build(TRAIN, depth, { x1: [DMIN, DMAX], x2: [DMIN, DMAX] });
+    document.getElementById("stage").innerHTML = drawSVG(tree);
+    document.getElementById("tree").textContent = treeText(tree, 0, "", []).join("\n");
+
+    var trainAcc = accuracy(tree, TRAIN), testAcc = accuracy(tree, TEST);
+    var note;
+    if (depth === 0) {
+      note = "No splits: every input gets the same prediction, the majority class of the training points.";
+    } else if (depth <= 2) {
+      note = "Each split cuts the plane along one feature. The shaded regions follow the splits.";
+    } else {
+      note = "Deeper trees carve smaller regions. Compare the training and test accuracy: a large gap means the tree is memorising the training points.";
+    }
+    document.getElementById("stage-note").textContent = note;
+
+    document.getElementById("readout").innerHTML = [
+      ["Leaves (regions)", String(leaves(tree))],
+      ["Training accuracy", pct(trainAcc)],
+      ["Test accuracy (unseen)", pct(testAcc)],
+      ["Gap (train − test)", pct(trainAcc - testAcc)]
+    ].map(function (row) { return "<dt>" + row[0] + "</dt><dd>" + row[1] + "</dd>"; }).join("");
+  }
+
+  document.getElementById("depth").addEventListener("input", update);
+
+  var QUIZ = [
+    { name: "q1", feedback: "feedback1", text: {
+      a: "Correct. The tree chooses the split that most reduces the weighted Gini impurity of the two children.",
+      b: "Not quite. Equal child sizes are not the goal; purer children are.",
+      c: "Not quite. Each split asks a question about one input at a time."
+    } },
+    { name: "q2", feedback: "feedback2", text: {
+      a: "Correct. The tree has fitted the noise in the training points, so it does worse on new points.",
+      b: "Not quite. The test points come from the same rule with noise; the tree simply has not learned the rule well enough.",
+      c: "Not quite. Deeper trees can overfit, so a deep tree does not always generalise better."
+    } },
+    { name: "q3", feedback: "feedback3", text: {
+      a: "Correct. With p1 = 1, the Gini impurity is 1 − 1² − 0² = 0.",
+      b: "Not quite. 0.5 is the impurity of a node split evenly between the two classes.",
+      c: "Not quite. With two classes the Gini impurity never reaches 1; a pure node has impurity 0."
+    } }
+  ];
+  QUIZ.forEach(function (q) {
+    document.querySelectorAll('input[name="' + q.name + '"]').forEach(function (input) {
+      input.addEventListener("change", function () {
+        document.getElementById(q.feedback).textContent = q.text[input.value];
+      });
+    });
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
