@@ -53,13 +53,6 @@ score = model.score(X_test, y_test)
 	- The data has a time order. Split by time instead of at random, so the model never trains on the future.
 	- You keep tuning against the holdout set. It then stops being an unbiased estimate.
 
-## Interactive Lesson
-
-**What to try**
-- Move the holdout share slider and watch how the holdout error changes.
-- Change the seed and see how much one split can mislead you.
-- Switch to the three-way split and see why the test set is reported only once.
-
 ## Related
 - Hub: [[Home]]
 
