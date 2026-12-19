@@ -1,0 +1,20 @@
+# Obsidian local settings (CLAUDE.md: do not commit workspace*.json)
+.obsidian/
+.obsidian/workspace*.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# Quartz build output and dependencies
+public/
+node_modules/
+.quartz-cache/
+
+# Local secrets
+.env
+.env.*
+*.pem
+*.key
