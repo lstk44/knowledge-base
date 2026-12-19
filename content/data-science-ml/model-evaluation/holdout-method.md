@@ -1,6 +1,7 @@
 ---
 title: Holdout method
 topic: Model evaluation
+category: Model evaluation
 type: concept
 status: draft
 tags: [model-evaluation, data-splitting]
