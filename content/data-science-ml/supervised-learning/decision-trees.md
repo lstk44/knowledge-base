@@ -60,11 +60,12 @@ print(tree.score(X_train, y_train), tree.score(X_test, y_test))
 - **Avoid when**:
 	- The tree grows deep without limits. It then memorises the training examples and does worse on new data. Limit `max_depth` or `min_samples_leaf`, and check the score on a [[Holdout method]] split.
 	- Small changes in the data change the first splits a lot. Ensemble methods can reduce this instability; there is no note on them yet.
-	- The true boundary is a slanted line. Many small steps are then needed, and a linear model may describe it better.
+	- The true boundary is a slanted line. Many small steps are then needed, and a [[Linear regression]]-style model may describe it better.
 
 ## Related
 - Hub: [[Home]]
 - Evaluate the tree on unseen data: [[Holdout method]]
+- Compare with a linear model: [[Linear regression]]
 
 ## References
 - [scikit-learn: Decision trees](https://scikit-learn.org/stable/modules/tree.html)

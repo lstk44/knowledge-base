@@ -1,6 +1,7 @@
 ---
 title: {{title}}
 topic:
+category:
 type: concept
 status: draft
 tags: []

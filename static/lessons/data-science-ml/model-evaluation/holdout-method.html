@@ -185,13 +185,29 @@ svg .pt-val { fill: var(--secondary); }
 
   <div class="check-yourself">
     <fieldset>
-      <legend>Check yourself</legend>
+      <legend>Check yourself 1 of 3</legend>
       <p>You try six models and keep the one with the lowest holdout score, then report that score. Why is the reported score too optimistic?</p>
       <label><input type="radio" name="q1" value="a"> The holdout set is too small.</label>
       <label><input type="radio" name="q1" value="b"> The holdout set was used to choose the model, so it no longer tests unseen data.</label>
       <label><input type="radio" name="q1" value="c"> Holdout scores are always too high.</label>
     </fieldset>
-    <p class="feedback" id="feedback" aria-live="polite"></p>
+    <p class="feedback" id="feedback1" aria-live="polite"></p>
+    <fieldset>
+      <legend>Check yourself 2 of 3</legend>
+      <p>Why does the three-way split add a validation set?</p>
+      <label><input type="radio" name="q2" value="a"> To give the model more training data.</label>
+      <label><input type="radio" name="q2" value="b"> To choose the model complexity while the test set stays unseen.</label>
+      <label><input type="radio" name="q2" value="c"> To replace the test set entirely.</label>
+    </fieldset>
+    <p class="feedback" id="feedback2" aria-live="polite"></p>
+    <fieldset>
+      <legend>Check yourself 3 of 3</legend>
+      <p>What does changing the seed change in the holdout method?</p>
+      <label><input type="radio" name="q3" value="a"> The underlying data points, so the outcomes shift.</label>
+      <label><input type="radio" name="q3" value="b"> Which examples land in the holdout set, so the score moves.</label>
+      <label><input type="radio" name="q3" value="c"> The noise level of the outcomes.</label>
+    </fieldset>
+    <p class="feedback" id="feedback3" aria-live="polite"></p>
   </div>
 
   <div class="recap-strip">
@@ -481,14 +497,28 @@ svg .pt-val { fill: var(--secondary); }
   document.getElementById("mode-two").addEventListener("click", function () { state.mode = "two"; update(); });
   document.getElementById("mode-three").addEventListener("click", function () { state.mode = "three"; update(); });
 
-  var FEEDBACK = {
-    a: "Not quite. Size matters for how precise the estimate is, but this is not the problem here.",
-    b: "Correct. Once the holdout set has guided the choice, its score is biased. Choose with a validation set and report the test set once.",
-    c: "Not quite. Holdout scores are not systematically high; the issue is that the holdout set was used for selection."
-  };
-  document.querySelectorAll('input[name="q1"]').forEach(function (input) {
-    input.addEventListener("change", function () {
-      document.getElementById("feedback").textContent = FEEDBACK[input.value];
+  var QUIZ = [
+    { name: "q1", feedback: "feedback1", text: {
+      a: "Not quite. Size matters for how precise the estimate is, but this is not the problem here.",
+      b: "Correct. Once the holdout set has guided the choice, its score is biased. Choose with a validation set and report the test set once.",
+      c: "Not quite. Holdout scores are not systematically high; the issue is that the holdout set was used for selection."
+    } },
+    { name: "q2", feedback: "feedback2", text: {
+      a: "Not quite. The validation set takes data away from training, it does not add to it.",
+      b: "Correct. The validation set guides the choice of degree, and the test set is kept back for one final score.",
+      c: "Not quite. The test set is still needed; the validation set sits alongside it."
+    } },
+    { name: "q3", feedback: "feedback3", text: {
+      a: "Not quite. The seed does not change the data; the dataset is fixed in this lesson.",
+      b: "Correct. A different seed gives a different split, so the same model gets a different holdout score.",
+      c: "Not quite. The noise is part of the fixed dataset and the seed does not change it."
+    } }
+  ];
+  QUIZ.forEach(function (q) {
+    document.querySelectorAll('input[name="' + q.name + '"]').forEach(function (input) {
+      input.addEventListener("change", function () {
+        document.getElementById(q.feedback).textContent = q.text[input.value];
+      });
     });
   });
 
