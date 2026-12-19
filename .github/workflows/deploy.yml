@@ -38,6 +38,12 @@ jobs:
       - name: Build site
         run: npx quartz build -v
 
+      - name: Copy static lesson files into the site
+        # Quartz only publishes content/ and quartz/static/, so copy the repo's static/ folder by hand.
+        run: |
+          mkdir -p public/static
+          cp -r static/. public/static/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
