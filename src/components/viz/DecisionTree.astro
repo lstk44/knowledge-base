@@ -1,0 +1,115 @@
+---
+import "./viz.css"
+---
+<decision-tree class="viz not-content">
+  <div data-chart></div>
+  <div class="controls">
+    <label>Maximum depth <input data-depth type="range" min="0" max="4" step="1" value="2" /> <b data-depth-out></b></label>
+  </div>
+  <dl data-readout></dl>
+  <pre data-rules aria-label="The tree as rules"></pre>
+  <p>Orange: class 1. Lilac: class 0. Hollow circles are test points the tree has not seen.</p>
+</decision-tree>
+
+<script>
+  import { frame, random, readout } from "./chart"
+
+  type Point = { x1: number; x2: number; y: number }
+  type Feature = "x1" | "x2"
+  type Box = Record<Feature, [number, number]>
+  type Node = { pred: number; box: Box; split?: { feature: Feature; t: number; left: Node; right: Node } }
+
+  // Class 1 where (x1 > 5 and x2 < 5) or (x1 < 3 and x2 > 7), with 10% of labels flipped.
+  function makeSet(seed: number): Point[] {
+    const rnd = random(seed)
+    return Array.from({ length: 60 }, () => {
+      const x1 = rnd() * 10
+      const x2 = rnd() * 10
+      const y = (x1 > 5 && x2 < 5) || (x1 < 3 && x2 > 7) ? 1 : 0
+      return { x1, x2, y: rnd() < 0.1 ? 1 - y : y }
+    })
+  }
+  const TRAIN = makeSet(11)
+  const TEST = makeSet(12)
+
+  const share = (p: Point[]) => p.reduce((s, q) => s + q.y, 0) / p.length
+  const gini = (p: Point[]) => (p.length ? 1 - share(p) ** 2 - (1 - share(p)) ** 2 : 0)
+
+  function build(points: Point[], depth: number, box: Box): Node {
+    const node: Node = { pred: share(points) >= 0.5 ? 1 : 0, box }
+    if (depth === 0 || points.length < 4 || gini(points) === 0) return node
+    let best: { feature: Feature; t: number; score: number; l: Point[]; r: Point[] } | undefined
+    for (const feature of ["x1", "x2"] as Feature[]) {
+      const values = points.map((p) => p[feature]).sort((a, b) => a - b)
+      for (let i = 0; i < values.length - 1; i++) {
+        const t = (values[i] + values[i + 1]) / 2
+        const l = points.filter((p) => p[feature] <= t)
+        const r = points.filter((p) => p[feature] > t)
+        if (!l.length || !r.length) continue
+        const score = (l.length * gini(l) + r.length * gini(r)) / points.length
+        if (!best || score < best.score) best = { feature, t, score, l, r }
+      }
+    }
+    if (!best) return node
+    const { feature, t, l, r } = best
+    node.split = {
+      feature,
+      t,
+      left: build(l, depth - 1, { ...box, [feature]: [box[feature][0], t] }),
+      right: build(r, depth - 1, { ...box, [feature]: [t, box[feature][1]] }),
+    }
+    return node
+  }
+
+  const predict = (n: Node, p: Point): number =>
+    n.split ? predict(p[n.split.feature] <= n.split.t ? n.split.left : n.split.right, p) : n.pred
+  const accuracy = (tree: Node, p: Point[]) => p.filter((q) => predict(tree, q) === q.y).length / p.length
+  const leaves = (n: Node): Node[] => (n.split ? [...leaves(n.split.left), ...leaves(n.split.right)] : [n])
+  const splits = (n: Node): Node[] => (n.split ? [n, ...splits(n.split.left), ...splits(n.split.right)] : [])
+  const rules = (n: Node, indent = "", label = ""): string =>
+    n.split
+      ? `${indent}${label}${n.split.feature} ≤ ${n.split.t.toFixed(2)} ?\n` +
+        rules(n.split.left, indent + "    ", "yes → ") +
+        rules(n.split.right, indent + "    ", "no  → ")
+      : `${indent}${label}predict class ${n.pred}\n`
+
+  class DecisionTree extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const depth = $<HTMLInputElement>("[data-depth]")
+      const view = frame({ w: 420, h: 420, x: [0, 10], y: [0, 10], xLabel: "feature x1", yLabel: "feature x2" })
+
+      const draw = () => {
+        const tree = build(TRAIN, Number(depth.value), { x1: [0, 10], x2: [0, 10] })
+        let body = ""
+        for (const n of leaves(tree)) {
+          const { x1, x2 } = n.box
+          const fill = n.pred ? "var(--primary)" : "var(--secondary)"
+          body += `<rect x="${view.sx(x1[0])}" y="${view.sy(x2[1])}" width="${view.sx(x1[1]) - view.sx(x1[0])}" height="${view.sy(x2[0]) - view.sy(x2[1])}" style="fill:${fill};fill-opacity:${n.pred ? 0.22 : 0.5}"/>`
+        }
+        for (const n of splits(tree)) {
+          const { feature, t } = n.split!
+          const [a, b] = n.box[feature === "x1" ? "x2" : "x1"]
+          body +=
+            feature === "x1"
+              ? `<line class="axis" stroke-width="2" x1="${view.sx(t)}" x2="${view.sx(t)}" y1="${view.sy(a)}" y2="${view.sy(b)}"/>`
+              : `<line class="axis" stroke-width="2" x1="${view.sx(a)}" x2="${view.sx(b)}" y1="${view.sy(t)}" y2="${view.sy(t)}"/>`
+        }
+        for (const p of TRAIN) body += `<circle class="${p.y ? "hl" : "soft"}" cx="${view.sx(p.x1)}" cy="${view.sy(p.x2)}" r="5"/>`
+        for (const p of TEST) body += `<circle class="hollow" cx="${view.sx(p.x1)}" cy="${view.sy(p.x2)}" r="4.5"/>`
+        $("[data-chart]").innerHTML = view.svg("Training and test points with the regions of the tree", body)
+        $("[data-depth-out]").textContent = depth.value
+        $("[data-readout]").innerHTML = readout([
+          ["Leaves (regions)", leaves(tree).length],
+          ["Training accuracy", `${Math.round(accuracy(tree, TRAIN) * 100)}%`],
+          ["Test accuracy (unseen)", `${Math.round(accuracy(tree, TEST) * 100)}%`],
+        ])
+        $("[data-rules]").textContent = rules(tree)
+      }
+
+      depth.addEventListener("input", draw)
+      draw()
+    }
+  }
+  customElements.define("decision-tree", DecisionTree)
+</script>

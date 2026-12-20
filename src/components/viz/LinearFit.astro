@@ -1,0 +1,122 @@
+---
+import "./viz.css"
+---
+<linear-fit class="viz not-content">
+  <div data-chart></div>
+  <div class="controls">
+    <label>Slope <input data-slope type="range" min="-1" max="2" step="0.01" /></label>
+    <label>Intercept <input data-intercept type="range" min="-3" max="4" step="0.05" /></label>
+    <button data-fit>Best fit</button>
+    <button data-outlier aria-pressed="false">Add outlier</button>
+    <label><input data-squares type="checkbox" checked /> Show squared gaps</label>
+  </div>
+  <dl data-readout></dl>
+  <p>Drag either round handle, or use the sliders. Solid line: yours. Dashed line: least squares.</p>
+</linear-fit>
+
+<script>
+  import { frame, gaussian, random, readout } from "./chart"
+
+  const rnd = random(7)
+  const BASE = Array.from({ length: 20 }, () => {
+    const x = rnd() * 10
+    return { x, y: 1 + 0.8 * x + 0.5 * gaussian(rnd) }
+  })
+  const OUTLIER = { x: 9.5, y: -2 }
+  const HANDLES = [2, 8]
+
+  function leastSquares(points: typeof BASE) {
+    const mx = points.reduce((s, p) => s + p.x, 0) / points.length
+    const my = points.reduce((s, p) => s + p.y, 0) / points.length
+    const slope =
+      points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / points.reduce((s, p) => s + (p.x - mx) ** 2, 0)
+    return { slope, intercept: my - slope * mx }
+  }
+
+  class LinearFit extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const slope = $<HTMLInputElement>("[data-slope]")
+      const intercept = $<HTMLInputElement>("[data-intercept]")
+      const squares = $<HTMLInputElement>("[data-squares]")
+      const outlier = $("[data-outlier]")
+      const chart = $("[data-chart]")
+      const view = frame({ w: 560, h: 380, x: [0, 10], y: [-3, 10], xLabel: "x (input)", yLabel: "y (outcome)" })
+      const state = { b0: 0, b1: 0.5, outlier: false }
+      let dragging: number | null = null
+
+      const draw = () => {
+        const points = state.outlier ? [...BASE, OUTLIER] : BASE
+        const best = leastSquares(points)
+        const mine = (x: number) => state.b0 + state.b1 * x
+        const mse = (b0: number, b1: number) => points.reduce((s, p) => s + (p.y - b0 - b1 * p.x) ** 2, 0) / points.length
+        let body = ""
+        for (const p of points) {
+          const x = view.sx(p.x)
+          const top = Math.min(view.sy(p.y), view.sy(mine(p.x)))
+          const side = Math.abs(view.sy(p.y) - view.sy(mine(p.x)))
+          if (squares.checked)
+            body += `<rect class="square" x="${p.x > 5 ? x - side : x}" y="${top}" width="${side}" height="${side}"/>`
+          body += `<line class="gap" x1="${x}" x2="${x}" y1="${top}" y2="${top + side}"/>`
+        }
+        body += view.line("ref-line", (x) => best.intercept + best.slope * x) + view.line("main-line", mine)
+        points.forEach((p) => {
+          body += `<circle class="${p === OUTLIER ? "hl" : "dot"}" cx="${view.sx(p.x)}" cy="${view.sy(p.y)}" r="5"/>`
+        })
+        const handles = HANDLES.map(
+          (x, i) => `<circle class="handle" data-handle="${i}" cx="${view.sx(x)}" cy="${view.sy(mine(x))}" r="10"/>`,
+        ).join("")
+        chart.innerHTML = view.svg("Data points, your line and the least-squares line", body, handles)
+        slope.value = String(state.b1)
+        intercept.value = String(state.b0)
+        $("[data-readout]").innerHTML = readout([
+          ["Your line", `y = ${state.b0.toFixed(2)} + ${state.b1.toFixed(2)} x`],
+          ["Your mean squared error", mse(state.b0, state.b1).toFixed(2)],
+          ["Lowest possible (least squares)", mse(best.intercept, best.slope).toFixed(2)],
+        ])
+      }
+
+      slope.addEventListener("input", () => ((state.b1 = Number(slope.value)), draw()))
+      intercept.addEventListener("input", () => ((state.b0 = Number(intercept.value)), draw()))
+      squares.addEventListener("change", draw)
+      $("[data-fit]").addEventListener("click", () => {
+        const best = leastSquares(state.outlier ? [...BASE, OUTLIER] : BASE)
+        state.b0 = best.intercept
+        state.b1 = best.slope
+        draw()
+      })
+      outlier.addEventListener("click", () => {
+        state.outlier = !state.outlier
+        outlier.setAttribute("aria-pressed", String(state.outlier))
+        draw()
+      })
+
+      // Dragging one handle pivots the line around the other one.
+      chart.addEventListener("pointerdown", (e) => {
+        const handle = (e.target as Element).getAttribute("data-handle")
+        if (handle === null) return
+        dragging = Number(handle)
+        chart.setPointerCapture(e.pointerId)
+        e.preventDefault()
+      })
+      chart.addEventListener("pointermove", (e) => {
+        if (dragging === null) return
+        const box = chart.querySelector("svg")!.getBoundingClientRect()
+        const py = ((e.clientY - box.top) / box.height) * 380
+        const value = -3 + ((380 - view.pad - py) / (380 - 2 * view.pad)) * 13
+        const moved = HANDLES[dragging]
+        const fixed = HANDLES[1 - dragging]
+        const anchor = state.b0 + state.b1 * fixed
+        const clamped = Math.min(10, Math.max(-3, value))
+        state.b1 = (clamped - anchor) / (moved - fixed)
+        state.b0 = anchor - state.b1 * fixed
+        draw()
+      })
+      chart.addEventListener("pointerup", () => (dragging = null))
+      chart.addEventListener("pointercancel", () => (dragging = null))
+      chart.style.touchAction = "pan-y"
+      draw()
+    }
+  }
+  customElements.define("linear-fit", LinearFit)
+</script>
