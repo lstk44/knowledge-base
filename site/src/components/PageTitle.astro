@@ -1,0 +1,5 @@
+---
+const { title, description, type } = Astro.locals.starlightRoute.entry.data
+---
+<h1 id="_top">{title}</h1>
+{type !== "index" && <p class="summary">{description}</p>}
