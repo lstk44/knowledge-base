@@ -20,34 +20,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: site/package-lock.json
 
       - name: Install dependencies
+        working-directory: site
         run: npm ci
 
-      - name: Install Quartz plugins
-        run: npx quartz plugin install
-
       - name: Build site
-        run: npx quartz build -v
+        working-directory: site
+        run: npm run build
 
-      - name: Copy static lesson files into the site
-        # Quartz only publishes content/ and quartz/static/, so copy the repo's static/ folder by hand.
+      - name: Copy static HTML files into the site
         run: |
-          mkdir -p public/static
-          cp -r static/. public/static/
+          mkdir -p site/dist/static
+          cp -r static/. site/dist/static/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: site/dist
 
   deploy:
     needs: build
