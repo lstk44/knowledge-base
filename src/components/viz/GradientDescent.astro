@@ -1,0 +1,138 @@
+---
+import "./viz.css"
+---
+<gradient-descent class="viz not-content">
+  <div class="plots"><div data-loss></div><div data-fit></div></div>
+  <div class="controls">
+    <label>Learning rate <input data-eta type="range" min="0.01" max="0.2" step="0.01" value="0.05" /> <b data-eta-out></b></label>
+    <button data-step>One step</button>
+    <button data-run aria-pressed="false">Run</button>
+    <button data-reset>Reset</button>
+  </div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</gradient-descent>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  // The same four points as the code example in the note.
+  const X = [1, 2, 3, 4]
+  const Y = [2.1, 3.9, 6.2, 7.8]
+  const N = X.length
+  const loss = (b0: number, b1: number) => X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x) ** 2, 0) / N
+  const gradient = (b0: number, b1: number) => [
+    (-2 / N) * X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x), 0),
+    (-2 / N) * X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x) * x, 0),
+  ]
+  const mx = X.reduce((a, b) => a + b) / N
+  const my = Y.reduce((a, b) => a + b) / N
+  const b1Best = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / X.reduce((s, x) => s + (x - mx) ** 2, 0)
+  const BEST = [my - b1Best * mx, b1Best]
+
+  class GradientDescent extends HTMLElement {
+    timer: number | undefined
+
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const eta = $<HTMLInputElement>("[data-eta]")
+      const map = frame({ w: 420, h: 320, x: [-1, 3], y: [0, 3.2], xLabel: "intercept b₀", yLabel: "slope b₁" })
+      const fit = frame({ w: 420, h: 320, x: [0, 5], y: [-1, 9], xLabel: "input x", yLabel: "outcome y" })
+
+      // Loss surface, darker where the loss is higher.
+      const cells = 40
+      const grid: [number, number, number][] = []
+      for (let i = 0; i < cells; i++)
+        for (let j = 0; j < cells; j++) {
+          const b0 = -1 + (i * 4) / cells
+          const b1 = (j * 3.2) / cells
+          grid.push([b0, b1, loss(b0 + 2 / cells, b1 + 1.6 / cells)])
+        }
+      const max = Math.max(...grid.map((c) => c[2]))
+      const surface = grid
+        .map(([b0, b1, l]) => {
+          const shade = 0.05 + (0.55 * Math.log(1 + l)) / Math.log(1 + max)
+          const w = map.sx(b0 + 4 / cells) - map.sx(b0)
+          const h = map.sy(b1) - map.sy(b1 + 3.2 / cells)
+          return `<rect x="${map.sx(b0)}" y="${map.sy(b1 + 3.2 / cells)}" width="${w}" height="${h}" shape-rendering="crispEdges" style="fill:var(--ink);fill-opacity:${shade.toFixed(3)}"/>`
+        })
+        .join("")
+
+      let path: number[][]
+      let diverged: boolean
+      let settled: boolean
+
+      const draw = () => {
+        const [b0, b1] = path[path.length - 1]
+        const trail = path.map(([a, b]) => `${map.sx(a)},${map.sy(b)}`).join(" ")
+        $("[data-loss]").innerHTML = map.svg(
+          "Loss by intercept and slope, with the descent path",
+          `${surface}<polyline class="main-line" points="${trail}"/>` +
+            `<circle class="hollow" style="fill:none" cx="${map.sx(BEST[0])}" cy="${map.sy(BEST[1])}" r="7"/>` +
+            `<circle class="hl" cx="${map.sx(b0)}" cy="${map.sy(b1)}" r="5.5"/>`,
+        )
+        $("[data-fit]").innerHTML = fit.svg(
+          "Data points with the current line and the least-squares line",
+          fit.line("ref-line", (x) => BEST[0] + BEST[1] * x) +
+            fit.line("main-line", (x) => b0 + b1 * x) +
+            X.map((x, i) => `<circle class="dot" cx="${fit.sx(x)}" cy="${fit.sy(Y[i])}" r="5"/>`).join(""),
+        )
+        $("[data-eta-out]").textContent = Number(eta.value).toFixed(2)
+        $("[data-readout]").innerHTML = readout([
+          ["Intercept b₀", b0.toFixed(3)],
+          ["Slope b₁", b1.toFixed(3)],
+          ["Loss (mean squared error)", loss(b0, b1).toFixed(3)],
+          ["Steps taken", path.length - 1],
+          ["Least-squares b₀, b₁", `${BEST[0].toFixed(3)}, ${BEST[1].toFixed(3)}`],
+        ])
+        $("[data-note]").textContent = diverged
+          ? "The steps overshoot and the loss grows. The learning rate is too large. Reset, then lower it."
+          : settled
+            ? "The gradient is almost zero, so the line has settled near the least-squares answer."
+            : "Darker means higher loss. The ring marks the least-squares answer. Try a learning rate above 0.12."
+        $("[data-run]").textContent = this.timer ? "Stop" : "Run"
+        $("[data-run]").setAttribute("aria-pressed", String(!!this.timer))
+      }
+
+      const step = () => {
+        if (diverged || settled) return
+        const [b0, b1] = path[path.length - 1]
+        const [g0, g1] = gradient(b0, b1)
+        const next = [b0 - Number(eta.value) * g0, b1 - Number(eta.value) * g1]
+        path.push(next)
+        diverged = !(loss(next[0], next[1]) <= 1e6)
+        settled = Math.hypot(g0, g1) < 0.001
+      }
+      const stop = () => {
+        clearInterval(this.timer)
+        this.timer = undefined
+      }
+      const reset = () => {
+        stop()
+        path = [[2.5, 0.2]]
+        diverged = settled = false
+        draw()
+      }
+
+      eta.addEventListener("input", draw)
+      $("[data-step]").addEventListener("click", () => (stop(), step(), draw()))
+      $("[data-reset]").addEventListener("click", reset)
+      $("[data-run]").addEventListener("click", () => {
+        if (this.timer) stop()
+        else
+          this.timer = window.setInterval(() => {
+            step()
+            if (diverged || settled || path.length > 500) stop()
+            draw()
+          }, 120)
+        draw()
+      })
+      reset()
+    }
+
+    disconnectedCallback() {
+      clearInterval(this.timer)
+    }
+  }
+  customElements.define("gradient-descent", GradientDescent)
+</script>

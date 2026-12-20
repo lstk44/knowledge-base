@@ -1,0 +1,151 @@
+---
+import "./viz.css"
+const steps = ["Split", "Fit", "Measure", "Change the seed", "Add validation"]
+---
+<holdout-split class="viz not-content">
+  <div class="controls">
+    {steps.map((step, i) => <button data-step={i + 1} aria-pressed="false">{i + 1}. {step}</button>)}
+  </div>
+  <p data-note aria-live="polite"></p>
+  <div data-chart></div>
+  <div class="controls">
+    <label>Share held out <input data-share type="range" min="10" max="40" step="5" value="20" /> <b data-share-out></b></label>
+    <label>Seed <select data-seed>{Array.from({ length: 10 }, (_, i) => <option>{i + 1}</option>)}</select></label>
+  </div>
+  <dl data-readout></dl>
+  <div data-extra></div>
+</holdout-split>
+
+<script>
+  import { frame, gaussian, random, readout } from "./chart"
+
+  const N = 60
+  const rnd = random(2026)
+  const DATA = Array.from({ length: N }, () => {
+    const x = rnd() * 2 - 1
+    return { x, y: 0.5 + x - 0.8 * x * x + 0.15 * gaussian(rnd) }
+  })
+  type Point = (typeof DATA)[number]
+
+  // The seed changes which points are held out, not the data.
+  function shuffled(seed: number) {
+    const r = random(seed * 104729 + 7)
+    const points = [...DATA]
+    for (let j = N - 1; j > 0; j--) {
+      const k = Math.floor(r() * (j + 1))
+      ;[points[j], points[k]] = [points[k], points[j]]
+    }
+    return points
+  }
+
+  // Least-squares polynomial, solved from the normal equations.
+  function fit(points: Point[], degree: number) {
+    const k = degree + 1
+    const A = Array.from({ length: k }, (_, i) =>
+      Array.from({ length: k }, (_, j) => points.reduce((s, p) => s + p.x ** (i + j), 0)),
+    )
+    const b = Array.from({ length: k }, (_, i) => points.reduce((s, p) => s + p.x ** i * p.y, 0))
+    for (let c = 0; c < k; c++) {
+      let pivot = c
+      for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[pivot][c])) pivot = r
+      ;[A[c], A[pivot]] = [A[pivot], A[c]]
+      ;[b[c], b[pivot]] = [b[pivot], b[c]]
+      for (let r = c + 1; r < k; r++) {
+        const f = A[r][c] / A[c][c]
+        for (let j = c; j < k; j++) A[r][j] -= f * A[c][j]
+        b[r] -= f * b[c]
+      }
+    }
+    const w = new Array<number>(k).fill(0)
+    for (let r = k - 1; r >= 0; r--) {
+      let s = b[r]
+      for (let j = r + 1; j < k; j++) s -= A[r][j] * w[j]
+      w[r] = s / A[r][r]
+    }
+    return (x: number) => w.reduce((s, c, i) => s + c * x ** i, 0)
+  }
+
+  const mse = (f: (x: number) => number, p: Point[]) => p.reduce((s, q) => s + (q.y - f(q.x)) ** 2, 0) / p.length
+
+  const NOTES = [
+    "Each dot is one example. A random share (orange) is set aside before anything is fitted.",
+    "The curve is fitted to the dark dots only.",
+    "Each gap runs from a held-out point to the curve. The holdout error is the mean of their squares.",
+    "Change the seed: the same model gets a different score, because different points are held out.",
+    "Lilac dots form a validation set. It chooses the polynomial degree, and the test set is scored once.",
+  ]
+
+  class HoldoutSplit extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const share = $<HTMLInputElement>("[data-share]")
+      const seed = $<HTMLSelectElement>("[data-seed]")
+      const view = frame({ w: 560, h: 380, x: [-1, 1], y: [-2, 2], xLabel: "x (input)", yLabel: "y (outcome)" })
+      let step = 1
+
+      const draw = () => {
+        const m = Math.round((N * Number(share.value)) / 100)
+        const all = shuffled(Number(seed.value))
+        const three = step === 5
+        const test = all.slice(0, m)
+        const val = three ? all.slice(m, 2 * m) : []
+        const train = all.slice(m + val.length)
+        const table = three ? [1, 2, 3, 4, 5, 6].map((d) => ({ d, f: fit(train, d), e: mse(fit(train, d), val) })) : []
+        const best = table.reduce((a, b) => (b.e < a.e ? b : a), table[0])
+        const f = best ? best.f : fit(train, 2)
+
+        let body = ""
+        if (step >= 3)
+          for (const p of test)
+            body += `<line class="gap" x1="${view.sx(p.x)}" x2="${view.sx(p.x)}" y1="${view.sy(p.y)}" y2="${view.sy(f(p.x))}"/>`
+        if (step >= 2) {
+          const curve = Array.from({ length: 101 }, (_, i) => -1 + i / 50).map((x) => `${view.sx(x)},${view.sy(f(x))}`)
+          body += `<polyline class="main-line" style="stroke:var(--ink)" points="${curve.join(" ")}"/>`
+        }
+        for (const p of DATA) {
+          const cls = test.includes(p) ? "hl" : val.includes(p) ? "soft" : "dot"
+          body += `<circle class="${cls}" cx="${view.sx(p.x)}" cy="${view.sy(p.y)}" r="5"/>`
+        }
+        $("[data-chart]").innerHTML = view.svg("Examples split into sets, with the fitted curve", body)
+        $("[data-note]").textContent = NOTES[step - 1]
+        $("[data-share-out]").textContent = `${share.value}%`
+
+        const rows: [string, string | number][] = [["Training examples", train.length]]
+        rows.push([three ? "Test examples" : "Held-out examples", test.length])
+        if (step >= 2) rows.push(["Training error (MSE)", mse(f, train).toFixed(3)])
+        if (best) rows.push(["Chosen degree", best.d], ["Test error (report once)", mse(f, test).toFixed(3)])
+        else if (step >= 3) rows.push(["Holdout error (MSE)", mse(f, test).toFixed(3)])
+        $("[data-readout]").innerHTML = readout(rows)
+
+        let extra = ""
+        if (step === 4) {
+          extra = "<table><tr><th>Seed</th><th>Holdout error</th></tr>"
+          for (let s = 1; s <= 10; s++) {
+            const p = shuffled(s)
+            const score = mse(fit(p.slice(m), 2), p.slice(0, m)).toFixed(3)
+            extra += `<tr><td>${s}</td><td>${score}${s === Number(seed.value) ? " (current)" : ""}</td></tr>`
+          }
+          extra += "</table>"
+        }
+        if (three) {
+          extra = "<table><tr><th>Degree</th><th>Validation error</th></tr>"
+          for (const row of table)
+            extra += `<tr><td>${row.d}</td><td>${row.e.toFixed(3)}${row === best ? " (chosen)" : ""}</td></tr>`
+          extra += "</table>"
+        }
+        $("[data-extra]").innerHTML = extra
+        this.querySelectorAll("[data-step]").forEach((button) =>
+          button.setAttribute("aria-pressed", String(Number(button.getAttribute("data-step")) === step)),
+        )
+      }
+
+      this.querySelectorAll("[data-step]").forEach((button) =>
+        button.addEventListener("click", () => ((step = Number(button.getAttribute("data-step"))), draw())),
+      )
+      share.addEventListener("input", draw)
+      seed.addEventListener("change", draw)
+      draw()
+    }
+  }
+  customElements.define("holdout-split", HoldoutSplit)
+</script>

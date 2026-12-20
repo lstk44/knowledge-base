@@ -1,26 +1,17 @@
-# Obsidian local settings (CLAUDE.md: do not commit workspace*.json)
-.obsidian/
-.obsidian/workspace*.json
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
 
-# OS and editor files
+# Editor and OS files
+.obsidian/
 .DS_Store
 Thumbs.db
 desktop.ini
 *.swp
-
-# Quartz build output and dependencies
-public/
-node_modules/
-.quartz-cache/
 
 # Local secrets
 .env
 .env.*
 *.pem
 *.key
-
-# Quartz build and tooling
-.quartz/
-tsconfig.tsbuildinfo
-quartz/cli/tui/dist/
-.turbo/

@@ -1,0 +1,27 @@
+/* Shared by the visualizations. Global, because the charts are drawn by script. */
+.viz { display: block; margin-block: 1.5rem; padding: 1rem; border: 1px solid var(--secondary); border-radius: 12px; background: var(--panel); }
+.viz svg { display: block; width: 100%; height: auto; margin: 0 0 0.75rem; background: var(--bg); border-radius: 8px; }
+.viz svg text { fill: var(--ink); font-size: 12px; }
+.viz .axis { stroke: var(--ink); }
+.viz .grid { stroke: var(--secondary); stroke-width: 0.5; }
+.viz .main-line { fill: none; stroke: var(--primary); stroke-width: 2.5; }
+.viz .ref-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; }
+.viz .gap { stroke: var(--ink); opacity: 0.45; }
+.viz .square { fill: var(--primary); fill-opacity: 0.14; stroke: var(--primary); }
+.viz .dot { fill: var(--ink); }
+.viz .hl { fill: var(--primary); stroke: var(--ink); }
+.viz .soft { fill: var(--secondary); stroke: var(--ink); }
+.viz .hollow { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+.viz .handle { fill: var(--bg); stroke: var(--ink); stroke-width: 2; cursor: ns-resize; touch-action: none; }
+.viz .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.viz .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.viz label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.viz input, .viz select { accent-color: var(--primary); font: inherit; }
+.viz button { min-height: 2.5rem; padding: 0.25rem 0.75rem; border: 1px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+.viz button[aria-pressed="true"] { background: var(--primary); }
+.viz dl { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0.75rem 0 0; }
+.viz dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.viz p { margin: 0.75rem 0 0; }
+.viz pre { margin: 0.75rem 0 0; overflow-x: auto; }
+.viz table { width: 100%; margin-top: 0.75rem; border-collapse: collapse; }
+.viz th, .viz td { text-align: left; border-bottom: 1px solid var(--secondary); padding: 0.2rem 0.5rem; }

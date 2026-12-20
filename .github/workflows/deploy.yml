@@ -24,27 +24,19 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
-          cache-dependency-path: site/package-lock.json
 
       - name: Install dependencies
-        working-directory: site
         run: npm ci
 
       - name: Build site
-        working-directory: site
         run: npm run build
-
-      - name: Copy static HTML files into the site
-        run: |
-          mkdir -p site/dist/static
-          cp -r static/. site/dist/static/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: dist
 
   deploy:
     needs: build

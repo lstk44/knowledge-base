@@ -1,0 +1,30 @@
+---
+// Multiple-choice questions with feedback on every answer. No script needed.
+interface Props {
+  questions: { question: string; answers: { text: string; feedback: string }[] }[]
+}
+const { questions } = Astro.props
+const id = Math.random().toString(36).slice(2, 8)
+---
+<div class="quiz not-content">
+  {questions.map((q, i) => (
+    <fieldset>
+      <legend>{i + 1}. {q.question}</legend>
+      {q.answers.map((answer) => (
+        <div>
+          <label><input type="radio" name={`${id}-${i}`} /> {answer.text}</label>
+          <p>{answer.feedback}</p>
+        </div>
+      ))}
+    </fieldset>
+  ))}
+</div>
+
+<style>
+  .quiz fieldset { margin: 0 0 1rem; padding: 0.5rem 1rem 0.75rem; border: 1px solid var(--secondary); border-radius: 12px; }
+  legend { font-weight: 700; padding: 0 0.25rem; }
+  label { display: flex; align-items: baseline; gap: 0.5rem; padding-block: 0.3rem; cursor: pointer; }
+  input { accent-color: var(--primary); }
+  p { display: none; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-left: 3px solid var(--primary); border-radius: 4px; }
+  label:has(input:checked) + p { display: block; }
+</style>
