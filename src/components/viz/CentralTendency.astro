@@ -1,0 +1,88 @@
+---
+import "./viz.css"
+---
+<central-tendency class="viz not-content">
+  <p class="description">What it shows: the commute times, in minutes, of seven working days, drawn as dots on a number line. Six days are ordinary and one day, the slowest, can be moved with the slider. The orange line is the mean, the dashed line is the median, and the ring marks the mode, the most frequent value. Move the slowest day and watch which of the three follows it.</p>
+  <div class="controls">
+    <label>Slowest day <input data-slow type="range" min="25" max="120" step="1" value="68" /> <b data-slow-out></b> min</label>
+    <button data-reset>Reset</button>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</central-tendency>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  const ORDINARY = [20, 22, 24, 25, 25, 26]
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+  const median = (v: number[]) => {
+    const s = [...v].sort((a, b) => a - b)
+    const m = s.length >> 1
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+  }
+  const modes = (v: number[]) => {
+    const counts = new Map<number, number>()
+    for (const x of v) counts.set(x, (counts.get(x) ?? 0) + 1)
+    const top = Math.max(...counts.values())
+    return top === 1 ? [] : [...counts].filter(([, c]) => c === top).map(([x]) => x).sort((a, b) => a - b)
+  }
+
+  class CentralTendency extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const slow = $<HTMLInputElement>("[data-slow]")
+      const view = frame({ w: 560, h: 220, x: [10, 130], y: [0, 1], xLabel: "commute time (minutes)", yLabel: "" })
+
+      const draw = () => {
+        const last = Number(slow.value)
+        const values = [...ORDINARY, last]
+        const m = mean(values)
+        const md = median(values)
+        const mo = modes(values)
+        $("[data-slow-out]").textContent = String(last)
+
+        const seen = new Map<number, number>()
+        let dots = ""
+        values.forEach((v, index) => {
+          const level = seen.get(v) ?? 0
+          seen.set(v, level + 1)
+          const isSlow = index === values.length - 1
+          dots += `<circle class="${isSlow ? "hl" : "dot"}" cx="${view.sx(v)}" cy="${view.sy(0) - 22 - level * 16}" r="7"/>`
+        })
+        const rings = mo
+          .map((x) => `<circle cx="${view.sx(x)}" cy="${view.sy(0) - 22 - ((seen.get(x) ?? 1) - 1) * 8}" r="${10 + ((seen.get(x) ?? 1) - 1) * 8}" style="fill:none;stroke:var(--ink);stroke-width:1.5"/>`)
+          .join("")
+        const body =
+          `<line class="main-line" x1="${view.sx(m)}" y1="${view.sy(0.12)}" x2="${view.sx(m)}" y2="${view.sy(0.9)}"/>` +
+          `<line class="ref-line" x1="${view.sx(md)}" y1="${view.sy(0.12)}" x2="${view.sx(md)}" y2="${view.sy(0.9)}"/>` +
+          dots +
+          rings
+        const labels =
+          `<text x="${view.sx(m)}" y="${view.sy(0.96)}" text-anchor="middle" style="font-size:13px">mean ${m.toFixed(1)}</text>` +
+          `<text x="${view.sx(md)}" y="${view.sy(0.06)}" text-anchor="middle" style="font-size:13px">median ${md.toFixed(1)}</text>`
+        $("[data-chart]").innerHTML = view.svg("Seven commute times on a number line with the mean, the median and the mode", body, labels)
+
+        $("[data-readout]").innerHTML = readout([
+          ["Mean", `${m.toFixed(2)} min`],
+          ["Median", `${md.toFixed(2)} min`],
+          ["Mode", mo.length ? `${mo.join(" and ")} min` : "none (every value differs)"],
+          ["Mean minus median", `${(m - md).toFixed(2)} min`],
+        ])
+        $("[data-note]").textContent =
+          m - md > 2
+            ? "The slow day pulls the mean well above the median. The median and the mode still describe a normal day."
+            : "With no very slow day the three measures lie close together."
+      }
+
+      slow.addEventListener("input", draw)
+      $("[data-reset]").addEventListener("click", () => {
+        slow.value = "68"
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("central-tendency", CentralTendency)
+</script>

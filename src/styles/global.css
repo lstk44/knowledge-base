@@ -26,6 +26,15 @@
 }
 .sl-markdown-content a { text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
 .summary { background: var(--panel); border-radius: 8px; padding: 0.75rem 1rem; }
+/* Draft and stub badge under the title. Ink on a quiet or primary background, so contrast stays high. */
+.status { display: inline-block; margin: 0 0 0.5rem; padding: 0.1rem 0.6rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--secondary); color: var(--ink); font-size: var(--sl-text-sm); font-weight: 700; }
+.status[data-status="stub"] { background: var(--primary); }
+.prerequisites { margin: 0.5rem 0 0; }
+.prerequisites a { color: var(--ink); text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+/* Collapsible derivations. */
+.sl-markdown-content details { margin-block: 1rem; padding: 0.5rem 1rem; border: 1px solid var(--secondary); border-radius: 12px; background: var(--panel); }
+.sl-markdown-content summary { cursor: pointer; font-weight: 700; }
+.sl-markdown-content details[open] > summary { margin-bottom: 0.5rem; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
 /* Current page in the sidebar: ink on terracotta. */
 .sidebar-content a[aria-current="page"],

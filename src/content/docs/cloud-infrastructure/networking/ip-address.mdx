@@ -1,0 +1,311 @@
+---
+title: IP address
+description: >-
+  An IPv4 address is a 32-bit number, written as four numbers separated by
+  dots, that identifies a device on a network. A prefix splits it into a
+  network part and a host part, which lets routers decide where to send
+  traffic and lets cloud networks be carved into subnets. IPv4 addresses are
+  scarce and a badly planned address range is hard to change later. This note
+  explains IPv4 in detail and IPv6, its successor, in brief.
+type: concept
+category: Networking
+status: draft
+prerequisites: []
+tags:
+  - networking
+  - ip-address
+  - subnet
+aliases:
+  - IPv4 address
+  - CIDR
+  - Subnet
+---
+import Quiz from "../../../../components/Quiz.astro"
+import IpSubnet from "../../../../components/viz/IpSubnet.astro"
+
+## Key takeaways
+
+- An IPv4 address has 32 bits, written as four numbers from 0 to 255, for example `192.168.1.130`.
+- The prefix length, written after a slash as in `192.168.1.0/24`, says how many of the first bits name the network. The remaining bits name the device within it.
+- A block with a prefix of $p$ holds $2^{32-p}$ addresses. Two of them are reserved, the network address and the broadcast address, so $2^{32-p} - 2$ are usable for devices.
+- Addresses in `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` are private. They are reused inside many networks and are not reachable from the internet directly.
+- IPv6 addresses have 128 bits, written in hexadecimal, and the same prefix idea applies. There are so many that running out is no longer a concern.
+- In the cloud, plan the address ranges of your networks before you build them: ranges that overlap cannot be connected, and a range that is too small cannot easily be enlarged.
+
+## What it is and when to use it
+
+Think of a postal address. A letter is first sorted by the street and town, and only the last step, at the street, uses the house number. An IP address has the same two levels. The first part names the network, the street. The second part names the device on it, the house. Routers behave like sorting offices: they look only at the street part to decide where to pass a packet on, and they leave the house number to the last network.
+
+Every device that talks over a network needs an address. In the cloud you meet addresses in two ways: you choose an address range for your private network, and you give each server an address from it. Choosing the ranges is where the planning matters.
+
+The visualization in [Explore](#explore) shows an address as 32 bits, with the street part and the house part in different colours.
+
+## Core concepts
+
+- **Octet.** One of the four numbers. It stands for 8 bits, so it ranges from 0 to 255. The address `192.168.1.130` in binary is `11000000.10101000.00000001.10000010`.
+- **Prefix length.** The number of leading bits that name the network, written `/26`. A larger prefix means a smaller network. Writing an address with a prefix, such as `192.168.1.130/26`, is called CIDR notation.
+- **Subnet mask.** The same information written as an address: the first $p$ bits are 1 and the rest are 0. A prefix of `/26` gives `255.255.255.192`.
+- **Network address.** The address with all host bits set to 0. It names the network itself.
+- **Broadcast address.** The address with all host bits set to 1. It reaches every device on the network.
+- **Subnet.** A smaller network cut out of a bigger block by using a longer prefix. A `/16` network can be divided into 256 subnets of size `/24`.
+- **Private and public addresses.** The three private ranges above are for use inside networks. All other addresses are public and are given out uniquely.
+- **Gateway.** The device that passes traffic to other networks. A device sends a packet directly if the target is inside its own network, and otherwise to the gateway.
+
+### IPv6 in brief
+
+IPv6 is the successor to IPv4 and solves its shortage. An address has 128 bits instead of 32, which gives $2^{128}$, about $3.4 \times 10^{38}$, addresses. It is written as eight groups of four hexadecimal digits separated by colons:
+
+```text
+2001:0db8:0000:0000:0000:0000:0000:0001
+```
+
+Two rules shorten it. Leading zeros in a group can be dropped, and one run of all-zero groups can be replaced by `::`, once per address. The address above becomes `2001:db8::1`.
+
+The prefix works as in IPv4: `2001:db8:1234::/48` means the first 48 bits name the network. A single subnet is normally a `/64`, so it holds $2^{64}$ addresses and there is no need to count hosts. IPv6 has no broadcast address. The address range `fc00::/7` is the counterpart of the private ranges, and `fe80::/10` is used for talking to neighbours on the same link. Cloud providers can give a network an IPv6 block next to its IPv4 range, which is called dual stack.
+
+The rest of this note, including the visualization, uses IPv4, because it is still what most cloud networks are planned with.
+
+## How it works
+
+To find out which network an address belongs to:
+
+1. Write the prefix as a mask: $p$ ones followed by $32 - p$ zeros.
+2. Combine the address and the mask bit by bit, keeping a bit only where both are 1. The result is the network address.
+3. Set all host bits to 1 for the broadcast address. The usable addresses lie between the two.
+
+To decide where to send a packet, a device repeats step 2 for its own address and for the target. If both give the same network address, the target is on the same network and the packet is sent directly. If not, it goes to the gateway.
+
+### Example
+
+Take `192.168.1.130/26`. The first 26 bits are the network part: the first three octets, and the first two bits of the last octet. The last octet is `10000010`, so the network address has `10000000`, which is 128. Six host bits remain, so the block has $2^6 = 64$ addresses.
+
+| Item | Value |
+|---|---|
+| Subnet mask | `255.255.255.192` |
+| Network address | `192.168.1.128` |
+| Broadcast address | `192.168.1.191` |
+| Usable hosts | `192.168.1.129` to `192.168.1.190`, so $64 - 2 = 62$ |
+
+A device at `192.168.1.130` reaches `192.168.1.140` directly, because 140 lies between 128 and 191. It reaches `192.168.1.200` through the gateway, because 200 is outside that block.
+
+```python
+import ipaddress
+
+network = ipaddress.ip_interface("192.168.1.130/26").network
+print(network)                                         # 192.168.1.128/26
+print(network.netmask, network.broadcast_address)      # 255.255.255.192 192.168.1.191
+print(network.num_addresses - 2)                       # 62
+print(ipaddress.ip_address("192.168.1.200") in network)  # False
+```
+
+## Example configuration
+
+A cloud network is created with one large range, then divided into subnets. This example uses Terraform with AWS:
+
+```hcl
+resource "aws_vpc" "main" {
+  cidr_block = "10.0.0.0/16"        # 65 536 addresses for the whole network
+}
+
+resource "aws_subnet" "public" {
+  vpc_id     = aws_vpc.main.id
+  cidr_block = "10.0.1.0/24"        # 256 addresses for servers reachable from outside
+}
+
+resource "aws_subnet" "private" {
+  vpc_id     = aws_vpc.main.id
+  cidr_block = "10.0.2.0/24"        # 256 addresses for databases and internal services
+}
+```
+
+The two subnets do not overlap and both lie inside the `/16`. Each `/24` has 256 addresses. A cloud provider also reserves some addresses in every subnet. AWS reserves five, so 251 are usable.
+
+## Cost and limits
+
+- **IPv4 is scarce.** There are $2^{32} = 4\,294\,967\,296$ addresses in total, not enough for every device to have its own public address. Private ranges and address translation stretch them, and IPv6 is the long-term answer. Many services still reach users only over IPv4, so plan for IPv4 now.
+- **Public addresses can cost money.** Some providers charge for every public IPv4 address, so keep servers on private addresses unless they must be reached from outside.
+- **A range is hard to change.** A subnet cannot easily grow. Start with ranges larger than you need now, but not so large that nothing is left for other networks.
+- **Overlapping ranges cannot be connected.** If two networks both use `10.0.0.0/16`, an address such as `10.0.5.5` is ambiguous, so you cannot link them. Give each network a different range from the start.
+
+## Security
+
+- **A private address is not a protection.** It only means the address is not reachable from the internet directly. Whether traffic is allowed is decided by a [[Firewall]].
+- **Addresses can be faked.** The sender of a packet can write any source address. Do not treat an address alone as proof of who sent the traffic.
+- **Keep sensitive systems on private subnets.** Databases and internal services do not need a public address. Put only what must be reached from outside on a public subnet.
+
+## Explore
+
+<IpSubnet />
+
+Things to try:
+
+1. Keep `192.168.1.130` and move the prefix from 24 down to 26. The usable hosts fall from 254 to 62, and the second address `192.168.1.200` moves from inside to outside.
+2. Set the prefix to 30. The block has 4 addresses and only 2 are usable. This is often used for a link between two routers.
+3. Change the address to `10.0.1.77` and set the prefix to 16. The network address is `10.0.0.0`, and every address from `10.0.0.1` to `10.0.255.254` is usable.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "How many bits does an IPv4 address have?",
+    "chapter": "Key takeaways",
+    "answers": [
+      {
+        "text": "32 bits, written as four numbers from 0 to 255.",
+        "correct": true,
+        "feedback": "Correct. Each of the four numbers stands for 8 bits."
+      },
+      {
+        "text": "4 bits, one for each number.",
+        "feedback": "Not quite. Each number is an octet of 8 bits, so four of them give 32 bits."
+      },
+      {
+        "text": "128 bits.",
+        "feedback": "Not quite. 128 bits is the length of an IPv6 address."
+      }
+    ]
+  },
+  {
+    "question": "A subnet is 192.168.1.128/26. How many devices can have an address in it?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "64",
+        "feedback": "Not quite. The block has 64 addresses, but the network address and the broadcast address are reserved."
+      },
+      {
+        "text": "26",
+        "feedback": "Not quite. 26 is the prefix length, the number of network bits, not a count of devices."
+      },
+      {
+        "text": "62",
+        "correct": true,
+        "feedback": "Correct. 32 − 26 = 6 host bits give 2⁶ = 64 addresses, and 64 − 2 = 62 are usable."
+      }
+    ]
+  },
+  {
+    "question": "A device at 192.168.1.130/26 sends a packet to 192.168.1.200. Where does it go?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "Directly to the target, because the first three numbers match.",
+        "feedback": "Not quite. With a /26 the network is 192.168.1.128 to 192.168.1.191, so matching the first three numbers is not enough."
+      },
+      {
+        "text": "To the gateway, because 200 lies outside 128 to 191.",
+        "correct": true,
+        "feedback": "Correct. The target is on a different network, so the device hands the packet to its gateway."
+      },
+      {
+        "text": "To the broadcast address.",
+        "feedback": "Not quite. The broadcast address is 192.168.1.191, and the device does not use it for a single target."
+      }
+    ]
+  },
+  {
+    "question": "Someone configures a server with the address 192.168.1.256. What is wrong?",
+    "chapter": "Core concepts",
+    "answers": [
+      {
+        "text": "Nothing. Private addresses can use any number.",
+        "feedback": "Not quite. Every octet is 8 bits, so it cannot exceed 255, whether the address is private or not."
+      },
+      {
+        "text": "The last number is 256, but an octet holds 8 bits and goes only up to 255.",
+        "correct": true,
+        "feedback": "Correct. The largest value of 8 bits is 255, so this is not a valid address."
+      },
+      {
+        "text": "The address is public, so it must be registered.",
+        "feedback": "Not quite. 192.168.0.0/16 is a private range. The problem is the number 256."
+      }
+    ]
+  },
+  {
+    "question": "A network uses 10.0.0.0/24. The range is changed to 10.0.0.0/25. What happens to the number of addresses in the block?",
+    "chapter": "Core concepts",
+    "answers": [
+      {
+        "text": "It doubles to 512.",
+        "feedback": "Not quite. A longer prefix means more network bits and fewer host bits, so the block gets smaller."
+      },
+      {
+        "text": "It halves, from 256 to 128.",
+        "correct": true,
+        "feedback": "Correct. One more network bit leaves one host bit fewer, and 2⁷ = 128."
+      },
+      {
+        "text": "It stays at 256, only the mask changes.",
+        "feedback": "Not quite. The mask and the size are two views of the same prefix. A different prefix gives a different size."
+      }
+    ]
+  },
+  {
+    "question": "Which of these addresses is private?",
+    "chapter": "Core concepts",
+    "answers": [
+      {
+        "text": "172.32.0.1",
+        "feedback": "Not quite. The private block 172.16.0.0/12 ends at 172.31.255.255, so 172.32.0.1 is public."
+      },
+      {
+        "text": "11.0.0.1",
+        "feedback": "Not quite. Only 10.0.0.0/8 is private. 11.0.0.1 is a public address."
+      },
+      {
+        "text": "172.20.4.9",
+        "correct": true,
+        "feedback": "Correct. It lies in 172.16.0.0/12, which covers 172.16.0.0 to 172.31.255.255."
+      }
+    ]
+  },
+  {
+    "question": "Which is a valid short form of the IPv6 address 2001:0db8:0000:0000:0000:0000:0000:0001?",
+    "chapter": "IPv6 in brief",
+    "answers": [
+      {
+        "text": "2001::db8::1",
+        "feedback": "Not quite. The double colon may be used only once in an address, because otherwise the number of dropped groups is ambiguous."
+      },
+      {
+        "text": "2001:db8:1",
+        "feedback": "Not quite. This has only three groups, so it is a different address. The run of zero groups must be replaced by a double colon."
+      },
+      {
+        "text": "2001:db8::1",
+        "correct": true,
+        "feedback": "Correct. The leading zeros are dropped and the run of five all-zero groups becomes a double colon."
+      }
+    ]
+  },
+  {
+    "question": "Two company networks both use 10.0.0.0/16 and you want to connect them. What is the problem?",
+    "chapter": "Cost and limits",
+    "answers": [
+      {
+        "text": "Both ranges are too small.",
+        "feedback": "Not quite. Each has 65 536 addresses. The problem is that the ranges are identical."
+      },
+      {
+        "text": "Private addresses can never be connected.",
+        "feedback": "Not quite. Private networks are often connected, as long as their ranges are different."
+      },
+      {
+        "text": "The ranges overlap, so an address such as 10.0.5.5 could mean a device in either network.",
+        "correct": true,
+        "feedback": "Correct. Plan different ranges for networks that may be connected later."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- Internet Engineering Task Force. [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918).
+- Internet Engineering Task Force. [RFC 8200: Internet Protocol, Version 6 (IPv6) Specification](https://www.rfc-editor.org/rfc/rfc8200).
+- Internet Engineering Task Force. [RFC 4632: Classless Inter-domain Routing (CIDR)](https://www.rfc-editor.org/rfc/rfc4632).
+- Python documentation: [ipaddress module](https://docs.python.org/3/library/ipaddress.html).
+- AWS documentation: [Subnet CIDR blocks](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html), including the five reserved addresses.

@@ -1,0 +1,251 @@
+---
+title: Loss functions
+description: >-
+  A loss function turns the gaps between a model's predictions and the observed
+  values into a single number that training tries to make small. The choice of
+  loss decides what the fitted model aims at and how strongly it reacts to
+  extreme points.
+type: concept
+category: Loss and optimization
+status: draft
+prerequisites: []
+tags:
+  - loss-function
+  - regression
+aliases:
+  - Loss function
+---
+import Quiz from "../../../../components/Quiz.astro"
+import LossFunctions from "../../../../components/viz/LossFunctions.astro"
+
+## Key takeaways
+
+- A loss function measures how wrong a set of predictions is with one number. Training searches for the model parameters that make this number small.
+- For numeric outcomes the default is squared error. Absolute error and Huber loss are the main alternatives.
+- The loss decides what the model follows. Squared error follows the [[Central tendency|mean]] of the outcomes, and absolute error follows the [[Central tendency|median]].
+- Squared error punishes large gaps heavily and is easy to optimise. Absolute error is less affected by extreme points but harder to optimise. Huber loss sits between the two.
+- This note covers losses for numeric outcomes. Losses for classification, such as cross-entropy, are not covered here.
+
+## Intuition
+
+A house-price model misses the true sale price by some gap. A loss function is a price list for misses: how much does a miss of €100 000 cost, a miss of €200 000, a miss of €1 million? A model is only as good as the price list it is trained against, because training chooses whatever makes the total cost smallest.
+
+Consider the simplest model, a single price that is used as the prediction for every house on a street. Take five sale prices, in units of €100 000: 1, 2, 3, 4 and 100. The last is a mansion.
+
+- If a miss costs its square, the cheapest single prediction is the **[[Central tendency|mean]]**, 22. The mansion is so expensive to miss, 78 squared is 6084, that the prediction moves most of the way toward it.
+- If a miss costs its size, the cheapest single prediction is the **[[Central tendency|median]]**, 3. Missing the mansion by 97 costs 97, and moving the prediction toward it would cost more on the four ordinary houses than it saves.
+
+The same data produces two different answers, and neither is wrong: they answer different questions. The visualization in [Explore](#explore) lets you move the predicted price and watch both costs.
+
+## Definition and notation
+
+For observation $i$ with observed value $y_i$ and prediction $\hat{y}_i$, the gap, also called the residual, is
+
+$$
+r_i = y_i - \hat{y}_i
+$$
+
+A loss function $\ell$ assigns a cost $\ell(r)$ to a gap. The overall loss over $n$ observations is the average cost
+
+$$
+L = \frac{1}{n} \sum_{i=1}^{n} \ell(r_i)
+$$
+
+Training chooses the parameters of the model that minimise $L$. The three losses for numeric outcomes covered here:
+
+| Loss | Overall loss | The model follows | Effect of an extreme point | Solution |
+|---|---|---|---|---|
+| Squared error | Mean squared error (MSE) | the mean outcome | Large: a gap counts with its square | Closed form for [[Linear regression]] |
+| Absolute error | Mean absolute error (MAE) | the median outcome | Smaller: a gap counts with its size | No closed form; iterative |
+| Huber | Mean Huber loss | between the mean and the median | In between | Iterative |
+
+The cost $\ell(r)$ of a gap $r$ is, for each loss:
+
+$$
+\text{squared: } \ell(r) = r^2 \qquad \text{absolute: } \ell(r) = \lvert r \rvert
+$$
+
+$$
+\text{Huber: } \ell(r) = \begin{cases} \tfrac{1}{2} r^2 & \text{if } \lvert r \rvert \le \delta \\ \delta \left( \lvert r \rvert - \tfrac{1}{2} \delta \right) & \text{otherwise} \end{cases}
+$$
+
+Squared error is the default. The root mean squared error, $\text{RMSE} = \sqrt{\text{MSE}}$, is in the same units as the outcome, which makes it easier to read.
+
+Huber loss behaves like squared error for small gaps and like absolute error for large ones. The threshold $\delta$ is in the units of the outcome and is chosen by the person fitting the model. The two pieces meet at $\lvert r \rvert = \delta$, where both equal $\tfrac{1}{2} \delta^2$.
+
+## How it works
+
+1. Choose a loss $\ell$.
+2. For a candidate set of parameters, compute the predictions $\hat{y}_i$ and the gaps $r_i$.
+3. Average the costs to get $L$.
+4. Search for the parameters with the smallest $L$. If the loss and the model allow a formula, as squared error does for [[Linear regression]], solve for the parameters directly. Otherwise use an iterative method such as [[Gradient descent]], which needs the loss to have a slope at the current parameters.
+
+### Example
+
+Predict one price $c$ for the five sale prices $1, 2, 3, 4, 100$ (units of €100 000). Compare the mean, $c = 22$, with the median, $c = 3$:
+
+| Prediction $c$ | Mean squared error | Mean absolute error |
+|---|---|---|
+| 22 (the mean) | 1522 | 31.2 |
+| 3 (the median) | 1883 | 20.2 |
+
+The mean has the lower squared error, and the median has the lower absolute error. Each is best for the loss it matches.
+
+## Derivation
+
+<details>
+<summary>Show why the mean minimises squared error and the median minimises absolute error</summary>
+
+For a single prediction $c$ and values $y_1, \dots, y_n$, the mean squared error is $L(c) = \frac{1}{n} \sum_i (y_i - c)^2$.
+
+**Squared error.** Differentiate with respect to $c$ and set the result to zero:
+
+$$
+L'(c) = -\frac{2}{n} \sum_{i=1}^{n} (y_i - c) = 0 \quad\Rightarrow\quad c = \frac{1}{n} \sum_{i=1}^{n} y_i = \bar{y}
+$$
+
+The second derivative is $L''(c) = 2 > 0$, so this is a minimum.
+
+**Absolute error.** Here $L(c) = \frac{1}{n} \sum_i \lvert y_i - c \rvert$. Away from the data values, each term contributes a slope of $+1$ if $y_i < c$ and $-1$ if $y_i > c$ (as $c$ increases, the distance to a value below it grows and the distance to a value above it shrinks). So
+
+$$
+L'(c) = \frac{1}{n} \Big( \#\{ i : y_i < c \} - \#\{ i : y_i > c \} \Big)
+$$
+
+The slope is negative while more values lie above $c$ than below, and positive once more lie below. The loss therefore decreases until $c$ passes the point with equally many values on each side, then increases. That point is the median. For an even number of values, any $c$ between the two middle values gives the same minimum, and the median is their midpoint.
+
+</details>
+
+## Assumptions and limits
+
+- **The loss encodes an assumption about the noise.** Squared error is the maximum-likelihood choice when the noise around the true value follows a Gaussian distribution. Absolute error is the maximum-likelihood choice for Laplace-distributed noise, which has heavier tails and produces more extreme points.
+- **Huber needs a threshold.** The value of $\delta$ is a choice and depends on the units of the outcome.
+- **Absolute error has a corner at zero.** The cost $\lvert r \rvert$ has no slope at $r = 0$, so methods that follow the slope use a substitute there, and the optimisation is less smooth than for squared error.
+- **Training loss and reported metric may differ.** A model can be trained with one loss and judged with another measure.
+- **Numeric outcomes only.** Classification uses different losses.
+
+## Pitfalls
+
+- **Comparing losses across different outcomes.** An MSE of 4 is large for an outcome measured in tenths and small for one measured in thousands. Compare against a baseline, or use the RMSE to read the error in the outcome's own units.
+- **Choosing a loss without looking at the extreme points.** First decide whether the extreme points are measurement errors or real events that the model should follow. That decision, not convenience, points to squared, absolute or Huber loss.
+- **Reporting the loss on the training data only.** A small loss on the data used for fitting does not show that the model predicts new data well. See [[Holdout method]].
+
+## Explore
+
+<LossFunctions />
+
+Things to try:
+
+1. Set the gap to 3 and compare the three costs. Squared error is 9, absolute error is 3 and Huber loss is 2.5.
+2. Without the outlier, press **Set c to the mean** and **Set c to the median**. The seven house prices are 1 to 7, so both are 4.
+3. Press **Add outlier**, which adds a mansion. The mean moves to 7.25 and the median to 4.5. Set c to each in turn and compare the two errors.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "What does a loss function do?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "It measures how quickly a model trains.",
+        "feedback": "Not quite. Training speed is a separate matter. A loss function measures how far predictions are from the observed values."
+      },
+      {
+        "text": "It turns the gaps between predictions and observed values into one number that training makes small.",
+        "correct": true,
+        "feedback": "Correct. The loss averages a cost for each gap, and training searches for the parameters with the smallest total."
+      },
+      {
+        "text": "It splits the data into a training set and a test set.",
+        "feedback": "Not quite. Splitting data is a different step; the loss is computed on the gaps."
+      }
+    ]
+  },
+  {
+    "question": "The gaps between predictions and observed values are 2, −1 and 3. What are the mean squared error and the mean absolute error?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "Mean squared error 2.00 and mean absolute error 4.67.",
+        "feedback": "Not quite. These two are swapped. Squaring gives 4 + 1 + 9 = 14, and 14 / 3 ≈ 4.67 is the squared error."
+      },
+      {
+        "text": "Mean squared error 14 and mean absolute error 6.",
+        "feedback": "Not quite. These are the sums. The mean divides each sum by the number of gaps, 3."
+      },
+      {
+        "text": "Mean squared error 4.67 and mean absolute error 2.00.",
+        "correct": true,
+        "feedback": "Correct. The squared gaps sum to 14, and 14 / 3 ≈ 4.67. The absolute gaps sum to 6, and 6 / 3 = 2."
+      }
+    ]
+  },
+  {
+    "question": "One price is used to predict five house sales of 1, 2, 3, 4 and 5 (units of €100 000). Then a mansion sale of 100 is added. What happens to the best single price under each loss?",
+    "chapter": "Intuition",
+    "answers": [
+      {
+        "text": "Under squared error it moves from 3 to about 19.2, and under absolute error from 3 to 3.5.",
+        "correct": true,
+        "feedback": "Correct. The mean of the six values is 115 / 6 ≈ 19.2, and the median is the midpoint of 3 and 4, which is 3.5."
+      },
+      {
+        "text": "Under both losses it moves to about 19.2.",
+        "feedback": "Not quite. Only the mean follows the extreme value. The median depends on how many values lie on each side, not on how far away they are."
+      },
+      {
+        "text": "Under both losses it stays at 3, because 100 is only one value.",
+        "feedback": "Not quite. The mean changes with every value, so one extreme value moves it a lot."
+      }
+    ]
+  },
+  {
+    "question": "Someone says: squared error is always the best loss, because it has a formula-based solution for linear models. What is wrong with this?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "Nothing. A loss that is easy to solve is always the best choice.",
+        "feedback": "Not quite. Ease of solving is a reason squared error is the default, but it does not make the loss right for every dataset."
+      },
+      {
+        "text": "Squared error has no closed-form solution for any model.",
+        "feedback": "Not quite. For linear regression it does have one. The problem with the claim is the word always."
+      },
+      {
+        "text": "Which loss fits depends on the data and the goal. With extreme points that should not dominate, absolute or Huber loss can be a better choice.",
+        "correct": true,
+        "feedback": "Correct. Easy optimisation explains the default, but the best loss depends on the noise and on what the model should follow."
+      }
+    ]
+  },
+  {
+    "question": "Huber loss with δ = 1 is applied to a gap of 3. What is the cost?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "4.5",
+        "feedback": "Not quite. 4.5 is ½ × 3², the squared formula. A gap of 3 is larger than δ, so the absolute branch applies."
+      },
+      {
+        "text": "2.5",
+        "correct": true,
+        "feedback": "Correct. The gap 3 is larger than δ = 1, so the cost is δ × (|r| − ½δ) = 1 × (3 − 0.5) = 2.5."
+      },
+      {
+        "text": "3",
+        "feedback": "Not quite. 3 is the absolute error. Huber loss subtracts ½δ from the gap for large gaps."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- Hastie, Tibshirani, Friedman. [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/), section 2.4: Statistical decision theory.
+- Wikipedia: [Loss function](https://en.wikipedia.org/wiki/Loss_function).
+- Wikipedia: [Huber loss](https://en.wikipedia.org/wiki/Huber_loss).
+- Wikipedia: [Least absolute deviations](https://en.wikipedia.org/wiki/Least_absolute_deviations).
+- scikit-learn documentation: [Linear models](https://scikit-learn.org/stable/modules/linear_model.html), including Huber regression.

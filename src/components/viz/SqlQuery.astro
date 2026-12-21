@@ -1,0 +1,109 @@
+---
+import "./viz.css"
+---
+<sql-query class="viz not-content">
+  <p class="description">What it shows: two small tables of a shop, orders and customers, and a query built from three choices. The query text and its result update as you choose whether to list single orders or total them per customer, whether to keep only March, and whether to replace customer numbers by names with a join. The tables are fixed. Amounts are in euros.</p>
+  <div class="plots">
+    <div style="overflow-x:auto">
+      <p><b>orders</b></p>
+      <table>
+        <thead><tr><th>id</th><th>customer_id</th><th>amount</th><th>month</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>1</td><td>20</td><td>Mar</td></tr>
+          <tr><td>2</td><td>1</td><td>35</td><td>Mar</td></tr>
+          <tr><td>3</td><td>2</td><td>15</td><td>Feb</td></tr>
+          <tr><td>4</td><td>2</td><td>40</td><td>Mar</td></tr>
+          <tr><td>5</td><td>1</td><td>10</td><td>Feb</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="overflow-x:auto">
+      <p><b>customers</b></p>
+      <table>
+        <thead><tr><th>id</th><th>name</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Ana</td></tr>
+          <tr><td>2</td><td>Ben</td></tr>
+          <tr><td>3</td><td>Cleo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="controls">
+    <label>Show
+      <select data-mode>
+        <option value="rows">each order</option>
+        <option value="total">total per customer</option>
+      </select>
+    </label>
+    <label>Months
+      <select data-filter>
+        <option value="all">all</option>
+        <option value="Mar">March only</option>
+      </select>
+    </label>
+    <label><input type="checkbox" data-join /> Use customer names (join)</label>
+  </div>
+  <pre data-sql aria-label="The query"></pre>
+  <div style="overflow-x:auto"><table data-result></table></div>
+  <p data-note aria-live="polite"></p>
+</sql-query>
+
+<script>
+  const ORDERS = [
+    { id: 1, customer: 1, amount: 20, month: "Mar" },
+    { id: 2, customer: 1, amount: 35, month: "Mar" },
+    { id: 3, customer: 2, amount: 15, month: "Feb" },
+    { id: 4, customer: 2, amount: 40, month: "Mar" },
+    { id: 5, customer: 1, amount: 10, month: "Feb" },
+  ]
+  const CUSTOMERS: Record<number, string> = { 1: "Ana", 2: "Ben", 3: "Cleo" }
+
+  class SqlQuery extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const mode = $<HTMLSelectElement>("[data-mode]")
+      const filter = $<HTMLSelectElement>("[data-filter]")
+      const join = $<HTMLInputElement>("[data-join]")
+
+      const draw = () => {
+        const names = join.checked
+        const march = filter.value === "Mar"
+        const total = mode.value === "total"
+        const who = names ? "c.name" : "o.customer_id"
+        const from = `FROM orders o${names ? "\nJOIN customers c ON c.id = o.customer_id" : ""}${march ? "\nWHERE o.month = 'Mar'" : ""}`
+        $("[data-sql]").textContent = total
+          ? `SELECT ${who}, SUM(o.amount) AS total\n${from}\nGROUP BY ${who}\nORDER BY total DESC;`
+          : `SELECT o.id, ${who}, o.amount, o.month\n${from}\nORDER BY o.id;`
+
+        const kept = ORDERS.filter((o) => !march || o.month === "Mar")
+        const label = (customer: number) => (names ? CUSTOMERS[customer] : String(customer))
+        let head: string[]
+        let rows: (string | number)[][]
+        if (total) {
+          const sums = new Map<number, number>()
+          for (const o of kept) sums.set(o.customer, (sums.get(o.customer) ?? 0) + o.amount)
+          head = [names ? "name" : "customer_id", "total"]
+          rows = [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([customer, sum]) => [label(customer), sum])
+        } else {
+          head = ["id", names ? "name" : "customer_id", "amount", "month"]
+          rows = kept.map((o) => [o.id, label(o.customer), o.amount, o.month])
+        }
+        $("[data-result]").innerHTML =
+          `<thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+          rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("") +
+          `</tbody>`
+        $("[data-note]").textContent =
+          names && total
+            ? "Cleo has no orders, so the join leaves her out of the result."
+            : `${rows.length} row${rows.length === 1 ? "" : "s"} in the result.`
+      }
+
+      mode.addEventListener("change", draw)
+      filter.addEventListener("change", draw)
+      join.addEventListener("change", draw)
+      draw()
+    }
+  }
+  customElements.define("sql-query", SqlQuery)
+</script>

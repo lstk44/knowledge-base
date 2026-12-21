@@ -1,0 +1,97 @@
+---
+import "./viz.css"
+---
+<firewall-rules class="viz not-content">
+  <p class="description">What it shows: the rule list of a small firewall and a test packet. Pick where the packet comes from and which port it is sent to. The firewall reads the rules from top to bottom and the first rule that matches decides. If no rule matches, the default is to deny. Untick a rule to switch it off, or press the button to swap the order of the first two rules and see what changes.</p>
+  <div class="controls">
+    <label>Packet from
+      <select data-source>
+        <option value="203.0.113.50">203.0.113.50 (the office)</option>
+        <option value="198.51.100.7">198.51.100.7 (a blocked address)</option>
+        <option value="192.0.2.99">192.0.2.99 (a stranger)</option>
+      </select>
+    </label>
+    <label>to port
+      <select data-port>
+        <option value="443">443 (web)</option>
+        <option value="22">22 (remote login)</option>
+        <option value="3306">3306 (database)</option>
+      </select>
+    </label>
+    <button data-swap aria-pressed="false">Swap the first two rules</button>
+  </div>
+  <div style="overflow-x:auto"><table data-rules></table></div>
+  <p data-result aria-live="polite"></p>
+</firewall-rules>
+
+<script>
+  const parse = (text: string) => {
+    const p = text.split(".").map(Number)
+    return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0
+  }
+  const inside = (ip: string, cidr: string) => {
+    const [base, bits] = cidr.split("/")
+    const prefix = Number(bits)
+    const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0
+    return ((parse(ip) & mask) >>> 0) === ((parse(base) & mask) >>> 0)
+  }
+
+  type Rule = { label: string; action: "Allow" | "Deny"; port: number | null; source: string; on: boolean }
+  const BLOCK: Rule = { label: "block", action: "Deny", port: null, source: "198.51.100.7/32", on: true }
+  const WEB: Rule = { label: "web", action: "Allow", port: 443, source: "0.0.0.0/0", on: true }
+  const SSH: Rule = { label: "ssh", action: "Allow", port: 22, source: "203.0.113.0/24", on: true }
+
+  class FirewallRules extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const source = $<HTMLSelectElement>("[data-source]")
+      const port = $<HTMLSelectElement>("[data-port]")
+      const swap = $<HTMLButtonElement>("[data-swap]")
+      const rules = [BLOCK, WEB, SSH].map((r) => ({ ...r }))
+      const [block, web, ssh] = rules
+      const states: Record<string, boolean> = { block: true, web: true, ssh: true }
+
+      const draw = () => {
+        const swapped = swap.getAttribute("aria-pressed") === "true"
+        const ordered = swapped ? [web, block, ssh] : [block, web, ssh]
+        const packetPort = Number(port.value)
+        const match = ordered.findIndex(
+          (r) => states[r.label] && (r.port === null || r.port === packetPort) && inside(source.value, r.source),
+        )
+        const rows = ordered
+          .map((r, i) => {
+            const hit = i === match
+            return (
+              `<tr style="${hit ? "background:var(--primary)" : ""}">` +
+              `<td><input type="checkbox" data-on="${r.label}" ${states[r.label] ? "checked" : ""} aria-label="Rule ${i + 1} switched on" /></td>` +
+              `<td>${i + 1}</td><td>${r.action}</td><td>${r.port === null ? "any port" : "TCP " + r.port}</td><td>${r.source === "0.0.0.0/0" ? "anywhere" : r.source}</td></tr>`
+            )
+          })
+          .join("")
+        const last = match === -1
+        $("[data-rules]").innerHTML =
+          `<thead><tr><th>On</th><th>#</th><th>Action</th><th>Port</th><th>Source</th></tr></thead><tbody>${rows}` +
+          `<tr style="${last ? "background:var(--primary)" : ""}"><td></td><td>4</td><td>Deny</td><td>any port</td><td>anywhere (default)</td></tr></tbody>`
+        const verdict = last ? "Deny" : ordered[match].action
+        $("[data-result]").textContent =
+          `A packet from ${source.value} to port ${packetPort} ` +
+          (last ? "matches no rule, so the default applies: Deny." : `first matches rule ${match + 1}: ${verdict}.`)
+        this.querySelectorAll<HTMLInputElement>("[data-on]").forEach((box) =>
+          box.addEventListener("change", () => {
+            states[box.getAttribute("data-on")!] = box.checked
+            draw()
+          }),
+        )
+      }
+
+      source.addEventListener("change", draw)
+      port.addEventListener("change", draw)
+      swap.addEventListener("click", () => {
+        swap.setAttribute("aria-pressed", String(swap.getAttribute("aria-pressed") !== "true"))
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("firewall-rules", FirewallRules)
+</script>

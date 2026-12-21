@@ -1,0 +1,294 @@
+---
+title: Variance and standard deviation
+description: >-
+  Variance and standard deviation measure how far the values of a data set lie
+  from their mean. The variance is the average squared distance from the mean,
+  and the standard deviation is its square root, which is in the same units as
+  the data. They tell apart data sets with the same average but a very
+  different spread, but a few extreme values inflate them, and software
+  disagrees on whether to divide by n or by n minus 1.
+type: concept
+category: Descriptive statistics
+status: draft
+prerequisites: []
+tags:
+  - statistics
+  - variance
+  - standard-deviation
+  - spread
+aliases:
+  - Variance
+  - Standard deviation
+  - Spread
+---
+import Quiz from "../../../../components/Quiz.astro"
+import SpreadViz from "../../../../components/viz/SpreadViz.astro"
+
+## Key takeaways
+
+- The **variance** is the average of the squared distances from the mean. The **standard deviation** is its square root, so it is in the same units as the data.
+- A larger standard deviation means the values are more spread out. Two data sets can have the same mean and very different standard deviations.
+- When the data is a sample taken from a larger group, divide the sum of squared distances by $n - 1$, not by $n$. This is the sample variance and the usual choice.
+- Multiplying all distances from the mean by $k$ multiplies the standard deviation by $k$ and the variance by $k^2$.
+- Squaring makes extreme values count heavily, so one unusual value can raise both measures a lot.
+
+## Intuition
+
+Two ways to get to work both take 25 minutes on average. On the bus the five last trips took 22, 24, 25, 26 and 28 minutes. By car they took 10, 15, 25, 35 and 40 minutes. The car is sometimes much faster and sometimes much slower. If you must arrive on time, the bus is the safer choice, although the averages are identical.
+
+The average, see [[Central tendency]], does not capture this. A second number is needed that says how far the trips usually lie from the average. Taking the plain distances and adding them does not work, because trips above the average and trips below it cancel. Squaring each distance makes it positive and gives large distances more weight. The mean of these squares is the variance. Its square root brings the answer back to minutes: the standard deviation, a typical distance from the mean.
+
+The visualization in [Explore](#explore) draws both routes with a band of one standard deviation on each side of the mean.
+
+## Definition and notation
+
+Let the data be $x_1, \dots, x_n$ with mean $\bar{x}$. The distance of one value from the mean is $x_i - \bar{x}$.
+
+The **population variance** is used when the data contains every member of the group, and $\mu$ is the population mean:
+
+$$
+\sigma^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \mu)^2
+$$
+
+The **sample variance** is used when the data is a sample from a larger group, which is the usual case:
+
+$$
+s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2
+$$
+
+The **standard deviation** is the square root of the variance, $\sigma = \sqrt{\sigma^2}$ or $s = \sqrt{s^2}$. It is used to read the spread in the units of the data.
+
+The variance is in squared units, minutes squared for the commute, so the standard deviation is the one to quote. The sample formulas are the default in this note. There are other measures of spread, such as the range between the smallest and largest value, and they are not covered here.
+
+## How it works
+
+1. Compute the mean $\bar{x}$.
+2. Subtract the mean from every value to get the distances.
+3. Square each distance and add the squares.
+4. Divide the sum by $n - 1$ for a sample, or by $n$ for a complete population. This is the variance.
+5. Take the square root. This is the standard deviation.
+
+### Example
+
+The bus trips are 22, 24, 25, 26 and 28 minutes, with mean 25.
+
+| Value | Distance | Squared |
+|---|---|---|
+| 22 | −3 | 9 |
+| 24 | −1 | 1 |
+| 25 | 0 | 0 |
+| 26 | 1 | 1 |
+| 28 | 3 | 9 |
+| Sum | 0 | 20 |
+
+The sum of squares is 20. Treated as a sample, the variance is $20 / 4 = 5$ and the standard deviation is $\sqrt{5} \approx 2.24$ minutes. If the five trips were the whole population, the variance would be $20 / 5 = 4$ and the standard deviation 2.
+
+For the car trips 10, 15, 25, 35 and 40, the distances are −15, −10, 0, 10 and 15. The squares are 225, 100, 0, 100 and 225, and they sum to 650. The sample variance is $650 / 4 = 162.5$ and the standard deviation is about 12.75 minutes. The car's spread is more than five times the bus's.
+
+```python
+import statistics
+
+bus = [22, 24, 25, 26, 28]
+car = [10, 15, 25, 35, 40]
+
+print(statistics.variance(bus), statistics.stdev(bus))    # 5  2.236...
+print(statistics.variance(car), statistics.stdev(car))    # 162.5  12.747...
+print(statistics.pvariance(bus), statistics.pstdev(bus))  # 4  2.0
+```
+
+## Derivation
+
+<details>
+<summary>Show why dividing by n − 1 gives an unbiased estimate, and how the measures scale</summary>
+
+**Why $n - 1$.** Suppose the values are independent draws from a population with mean $\mu$ and variance $\sigma^2$. The sample mean $\bar{x}$ is fitted to the same data, so the values lie closer to $\bar{x}$ than to the true $\mu$. Writing $x_i - \bar{x} = (x_i - \mu) - (\bar{x} - \mu)$ and expanding gives
+
+$$
+\sum_i (x_i - \bar{x})^2 = \sum_i (x_i - \mu)^2 - n(\bar{x} - \mu)^2
+$$
+
+The expected value of the first sum is $n\sigma^2$. The sample mean has variance $\sigma^2 / n$, so $\mathbb{E}\big[n(\bar{x} - \mu)^2\big] = \sigma^2$. Therefore
+
+$$
+\mathbb{E}\Big[\sum_i (x_i - \bar{x})^2\Big] = n\sigma^2 - \sigma^2 = (n - 1)\sigma^2
+$$
+
+Dividing the sum by $n - 1$ gives $\sigma^2$ on average, while dividing by $n$ gives a value that is too small by the factor $(n-1)/n$.
+
+A small check: let the population be the three values 1, 2 and 3, with $\sigma^2 = 2/3$. Take all 9 samples of size 2, with replacement. The average sample variance with $n - 1$ is $2/3$. With $n$ it is $1/3$, which is half as much.
+
+**Scaling.** Replace every distance $x_i - \bar{x}$ by $k(x_i - \bar{x})$. Every squared distance is multiplied by $k^2$, so the variance is multiplied by $k^2$ and the standard deviation by $k$. Stretching the bus trips by $k = 3$ gives distances $-9, -3, 0, 3, 9$. The population variance goes from 4 to 36 and the standard deviation from 2 to 6.
+
+</details>
+
+## Assumptions and limits
+
+- **Numbers with a meaningful distance.** The measures need values for which differences make sense, such as minutes or euros, not categories.
+- **Sensitive to extreme values.** Squaring gives a far-out value a large weight. Adding one 68-minute day to the six ordinary commutes raises the sample standard deviation from about 2.3 to about 16.9 minutes.
+- **No information about the shape.** The standard deviation does not say whether the values are symmetric, skewed or have two groups. Look at a plot as well. For data that is roughly bell-shaped, about two thirds of the values lie within one standard deviation of the mean.
+- **A sample gives an estimate.** With few values the standard deviation is itself uncertain. Five trips say little about the next five hundred.
+
+## Pitfalls
+
+- **Using the wrong formula by default.** NumPy's `np.std` divides by $n$ unless told `ddof=1`, and pandas' `Series.std` divides by $n - 1$. The same five bus trips give 2.0 in one and 2.24 in the other. In spreadsheets `STDEV.P` divides by $n$ and `STDEV.S` by $n - 1$. Check which one you are using.
+- **Quoting the variance as a distance.** The variance is in squared units. A "variance of 5 minutes" is wrong. Say a standard deviation of 2.24 minutes.
+- **Comparing spread across different units or scales.** A standard deviation of 5 is large for a commute in minutes and tiny for a house price in euros. Compare it with the mean or between data in the same unit.
+- **Ignoring extreme values.** If one value is a recording error, the spread is wrong. Check the largest distances before trusting the result.
+
+## Explore
+
+<SpreadViz />
+
+Things to try:
+
+1. Leave the stretch at 1. The bus has a standard deviation of 2.24 minutes and the car 12.75 minutes. The car band is much wider.
+2. Tick the sample formula box and untick it again. Both variances change by the factor $n / (n - 1) = 1.25$.
+3. Move the stretch to 3. The bus standard deviation triples, but its variance grows nine times. With the population formula, from 4 to 36.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "Two data sets have the same mean. The first has a standard deviation of 2 minutes and the second of 12 minutes. What does this tell you?",
+    "chapter": "Intuition",
+    "answers": [
+      {
+        "text": "The second data set has the larger mean.",
+        "feedback": "Not quite. The means are equal by assumption. The standard deviation measures the spread, not the centre."
+      },
+      {
+        "text": "The values of the second data set lie typically much further from the mean.",
+        "correct": true,
+        "feedback": "Correct. The standard deviation is a typical distance from the mean, so 12 means the values are far more spread out than with 2."
+      },
+      {
+        "text": "The first data set contains an error.",
+        "feedback": "Not quite. A small standard deviation just means the values lie close together."
+      }
+    ]
+  },
+  {
+    "question": "The bus trips are 22, 24, 25, 26 and 28 minutes, a sample with mean 25. What is the sample variance?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "4",
+        "feedback": "Not quite. 4 is the population variance, 20 / 5. For a sample, divide by n − 1 = 4."
+      },
+      {
+        "text": "20",
+        "feedback": "Not quite. 20 is the sum of squared distances. It still has to be divided by n − 1."
+      },
+      {
+        "text": "5",
+        "correct": true,
+        "feedback": "Correct. The squared distances sum to 9 + 1 + 0 + 1 + 9 = 20, and 20 / 4 = 5."
+      }
+    ]
+  },
+  {
+    "question": "A sample variance is 5 minutes squared. What is the standard deviation?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "About 2.24 minutes, the square root of 5.",
+        "correct": true,
+        "feedback": "Correct. The square root returns the measure to the units of the data."
+      },
+      {
+        "text": "25 minutes squared, the square of 5.",
+        "feedback": "Not quite. The standard deviation is the square root of the variance, not its square."
+      },
+      {
+        "text": "2.5 minutes, half of 5.",
+        "feedback": "Not quite. Halving is not the square root. The square root of 5 is about 2.24."
+      }
+    ]
+  },
+  {
+    "question": "Every distance from the mean is multiplied by 3, as in the visualization with the stretch set to 3. What happens to the variance?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "It is multiplied by 3.",
+        "feedback": "Not quite. That holds for the standard deviation. The variance uses squared distances."
+      },
+      {
+        "text": "It is multiplied by 6.",
+        "feedback": "Not quite. The factor is 3 squared, not 3 times 2."
+      },
+      {
+        "text": "It is multiplied by 9.",
+        "correct": true,
+        "feedback": "Correct. Each squared distance grows by 3², so the variance does as well, while the standard deviation grows by 3."
+      }
+    ]
+  },
+  {
+    "question": "Why does the sample variance divide by n − 1 instead of n?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "To make the result larger so the data looks more spread out.",
+        "feedback": "Not quite. The aim is not to inflate the result but to remove a bias."
+      },
+      {
+        "text": "Because the values lie closer to their own sample mean than to the true mean, so dividing by n would give too small a value on average.",
+        "correct": true,
+        "feedback": "Correct. Dividing by n − 1 corrects this, so the sample variance is right on average."
+      },
+      {
+        "text": "Because one value is always thrown away.",
+        "feedback": "Not quite. All values are used. The n − 1 comes from using the sample mean in place of the true mean."
+      }
+    ]
+  },
+  {
+    "question": "np.std([22, 24, 25, 26, 28]) returns 2.0, and pandas.Series([22, 24, 25, 26, 28]).std() returns 2.236. Why do they differ?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "One of them has a bug.",
+        "feedback": "Not quite. Both follow their own default. They differ in the divisor."
+      },
+      {
+        "text": "NumPy divides by n by default, and pandas divides by n − 1.",
+        "correct": true,
+        "feedback": "Correct. Pass ddof=1 to NumPy to get the sample version, and always check which formula a tool uses."
+      },
+      {
+        "text": "pandas rounds the result up.",
+        "feedback": "Not quite. No rounding happens. The two use a different divisor."
+      }
+    ]
+  },
+  {
+    "question": "The six ordinary commutes have a sample standard deviation of about 2.3 minutes. A seventh trip of 68 minutes is added. What happens to the standard deviation?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "It stays almost the same, because only one value is new.",
+        "feedback": "Not quite. The distance of the new value from the mean is squared, so it counts heavily."
+      },
+      {
+        "text": "It rises to about 16.9 minutes.",
+        "correct": true,
+        "feedback": "Correct. One extreme value dominates the sum of squares, which is why the spread should be read together with a plot."
+      },
+      {
+        "text": "It falls, because there is more data.",
+        "feedback": "Not quite. More data helps the estimate only if the new values are typical. This one is far from the mean."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: Measures of the spread of the data](https://openstax.org/books/introductory-statistics-2e/pages/2-7-measures-of-the-spread-of-the-data).
+- Wikipedia: [Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation) and [Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction).
+- Python documentation: [statistics module](https://docs.python.org/3/library/statistics.html).
+- NumPy documentation: [numpy.std](https://numpy.org/doc/stable/reference/generated/numpy.std.html).
+- pandas documentation: [Series.std](https://pandas.pydata.org/docs/reference/api/pandas.Series.std.html).

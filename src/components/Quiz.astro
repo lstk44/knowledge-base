@@ -1,10 +1,17 @@
 ---
-// Multiple-choice questions with feedback on every answer. No script needed.
+// Multiple-choice questions. Every answer has feedback. A wrong answer links back to the
+// chapter named in `chapter`. No script needed.
 interface Props {
-  questions: { question: string; answers: { text: string; feedback: string }[] }[]
+  questions: {
+    question: string
+    chapter?: string // heading text of the chapter to reread, for example "How it works"
+    answers: { text: string; feedback: string; correct?: boolean }[]
+  }[]
 }
 const { questions } = Astro.props
 const id = Math.random().toString(36).slice(2, 8)
+// Matches the heading ids Starlight generates: lowercase, punctuation removed, spaces to hyphens.
+const anchor = (heading: string) => "#" + heading.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-")
 ---
 <div class="quiz not-content">
   {questions.map((q, i) => (
@@ -13,7 +20,10 @@ const id = Math.random().toString(36).slice(2, 8)
       {q.answers.map((answer) => (
         <div>
           <label><input type="radio" name={`${id}-${i}`} /> {answer.text}</label>
-          <p>{answer.feedback}</p>
+          <p class="feedback">
+            {answer.feedback}
+            {!answer.correct && q.chapter && <> Reread <a href={anchor(q.chapter)}>{q.chapter}</a>.</>}
+          </p>
         </div>
       ))}
     </fieldset>
@@ -25,6 +35,7 @@ const id = Math.random().toString(36).slice(2, 8)
   legend { font-weight: 700; padding: 0 0.25rem; }
   label { display: flex; align-items: baseline; gap: 0.5rem; padding-block: 0.3rem; cursor: pointer; }
   input { accent-color: var(--primary); }
-  p { display: none; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-left: 3px solid var(--primary); border-radius: 4px; }
-  label:has(input:checked) + p { display: block; }
+  .feedback { display: none; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-left: 3px solid var(--primary); border-radius: 4px; }
+  .feedback a { color: var(--ink); text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+  label:has(input:checked) + .feedback { display: block; }
 </style>

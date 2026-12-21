@@ -1,0 +1,35 @@
+---
+// Static diagram of the holdout split: a two-way split (A) and a three-way split (B).
+import "./viz.css"
+---
+<figure class="viz not-content">
+  <svg viewBox="-2 -2 484 304" role="img" aria-label="Diagram. A: a single dataset is split into a training set of 80 percent and a test set of 20 percent. B: a single dataset is split into a training set of 60 percent, a validation set of 20 percent and a test set of 20 percent.">
+    <text x="0" y="18" style="font-size:22px;font-weight:700">A</text>
+    <rect x="0" y="28" width="384" height="56" style="fill:var(--primary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="192" y="52" text-anchor="middle" style="font-size:18px">Training</text>
+    <text x="192" y="72" text-anchor="middle" style="font-size:18px">80%</text>
+    <rect x="384" y="28" width="96" height="56" style="fill:var(--ink);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="432" y="52" text-anchor="middle" style="fill:var(--bg);font-size:18px">Test</text>
+    <text x="432" y="72" text-anchor="middle" style="fill:var(--bg);font-size:18px">20%</text>
+    <path class="axis" fill="none" d="M0 98v8h480v-8M240 106v10"/>
+    <text x="240" y="136" text-anchor="middle" style="font-size:18px">Single dataset</text>
+
+    <text x="0" y="178" style="font-size:22px;font-weight:700">B</text>
+    <rect x="0" y="188" width="288" height="56" style="fill:var(--primary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="144" y="212" text-anchor="middle" style="font-size:18px">Training</text>
+    <text x="144" y="232" text-anchor="middle" style="font-size:18px">60%</text>
+    <rect x="288" y="188" width="96" height="56" style="fill:var(--secondary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="336" y="212" text-anchor="middle" style="font-size:18px">Validation</text>
+    <text x="336" y="232" text-anchor="middle" style="font-size:18px">20%</text>
+    <rect x="384" y="188" width="96" height="56" style="fill:var(--ink);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="432" y="212" text-anchor="middle" style="fill:var(--bg);font-size:18px">Test</text>
+    <text x="432" y="232" text-anchor="middle" style="fill:var(--bg);font-size:18px">20%</text>
+    <path class="axis" fill="none" d="M0 258v8h480v-8M240 266v10"/>
+    <text x="240" y="296" text-anchor="middle" style="font-size:18px">Single dataset</text>
+  </svg>
+  <figcaption class="description">What it shows: A, the data is split once into a training set (80%) and a test set (20%). B, the three-way variant splits it into a training set (60%), a validation set (20%) and a test set (20%). The sets do not overlap.</figcaption>
+</figure>
+
+<style>
+  figcaption { margin: 0; }
+</style>

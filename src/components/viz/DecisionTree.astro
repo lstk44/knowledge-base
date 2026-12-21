@@ -2,52 +2,65 @@
 import "./viz.css"
 ---
 <decision-tree class="viz not-content">
-  <div data-chart></div>
+  <p class="description">What it shows: 25 days, each a point placed by its cloud cover and its humidity, both in percent. Orange means an umbrella was needed, lilac means it was not. Filled dots are 16 training days, hollow circles are 9 test days the tree has not seen. Umbrella days are the cloudy and humid ones in the top right. The day inside the dashed ring is a surprise shower on a clear day, which is noise. The slider sets how many questions deep the tree may go, and the shaded regions show its predictions. The rules of the tree are listed below the chart.</p>
   <div class="controls">
     <label>Maximum depth <input data-depth type="range" min="0" max="4" step="1" value="2" /> <b data-depth-out></b></label>
   </div>
+  <div class="layout">
+    <div class="scatter" data-chart></div>
+  </div>
   <dl data-readout></dl>
-  <pre data-rules aria-label="The tree as rules"></pre>
-  <p>Orange: class 1. Lilac: class 0. Hollow circles are test points the tree has not seen.</p>
+  <details>
+    <summary>Show the tree as rules</summary>
+    <pre data-rules aria-label="The tree as rules"></pre>
+  </details>
+  <p>Orange: umbrella needed. Lilac: no umbrella. Hollow circles are test days the tree has not seen.</p>
 </decision-tree>
 
+<style>
+  .layout { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; }
+  .scatter { flex: 1 1 18rem; max-width: 30rem; min-width: 0; }
+</style>
+
 <script>
-  import { frame, random, readout } from "./chart"
+  import { frame, readout } from "./chart"
 
-  type Point = { x1: number; x2: number; y: number }
-  type Feature = "x1" | "x2"
+  type Point = { cloud: number; hum: number; y: number }
+  type Feature = "cloud" | "hum"
   type Box = Record<Feature, [number, number]>
-  type Node = { pred: number; box: Box; split?: { feature: Feature; t: number; left: Node; right: Node } }
+  type Node = { pred: number; n: number; gini: number; box: Box; split?: { feature: Feature; t: number; left: Node; right: Node } }
 
-  // Class 1 where (x1 > 5 and x2 < 5) or (x1 < 3 and x2 > 7), with 10% of labels flipped.
-  function makeSet(seed: number): Point[] {
-    const rnd = random(seed)
-    return Array.from({ length: 60 }, () => {
-      const x1 = rnd() * 10
-      const x2 = rnd() * 10
-      const y = (x1 > 5 && x2 < 5) || (x1 < 3 && x2 > 7) ? 1 : 0
-      return { x1, x2, y: rnd() < 0.1 ? 1 - y : y }
-    })
-  }
-  const TRAIN = makeSet(11)
-  const TEST = makeSet(12)
+  // Days described by cloud cover and humidity, both in percent. Class 1 means an umbrella was needed:
+  // it is cloudy and humid. One dry-looking training day is given the wrong label on purpose (a surprise shower).
+  const pts = (rows: number[][]): Point[] => rows.map(([cloud, hum, y]) => ({ cloud, hum, y }))
+  const TRAIN = pts([
+    [10, 30, 0], [18, 80, 0], [24, 42, 0], [30, 95, 0], [34, 62, 0], [42, 22, 0], [44, 82, 0], [20, 58, 1],
+    [72, 70, 1], [78, 95, 1], [86, 78, 1], [92, 98, 1], [90, 64, 1],
+    [75, 30, 0], [88, 36, 0], [94, 20, 0],
+  ])
+  const TEST = pts([
+    [14, 66, 0], [26, 54, 0], [38, 74, 0], [46, 38, 0], [70, 86, 1], [82, 66, 1], [94, 84, 1], [84, 24, 0], [74, 41, 0],
+  ])
+  const MISLABELLED = TRAIN[7]
 
+  const NAME: Record<Feature, string> = { cloud: "cloud cover", hum: "humidity" }
   const share = (p: Point[]) => p.reduce((s, q) => s + q.y, 0) / p.length
   const gini = (p: Point[]) => (p.length ? 1 - share(p) ** 2 - (1 - share(p)) ** 2 : 0)
 
   function build(points: Point[], depth: number, box: Box): Node {
-    const node: Node = { pred: share(points) >= 0.5 ? 1 : 0, box }
-    if (depth === 0 || points.length < 4 || gini(points) === 0) return node
+    const node: Node = { pred: share(points) >= 0.5 ? 1 : 0, n: points.length, gini: gini(points), box }
+    if (depth === 0 || points.length < 2 || gini(points) === 0) return node
     let best: { feature: Feature; t: number; score: number; l: Point[]; r: Point[] } | undefined
-    for (const feature of ["x1", "x2"] as Feature[]) {
+    for (const feature of ["cloud", "hum"] as Feature[]) {
       const values = points.map((p) => p[feature]).sort((a, b) => a - b)
       for (let i = 0; i < values.length - 1; i++) {
+        if (values[i] === values[i + 1]) continue
         const t = (values[i] + values[i + 1]) / 2
         const l = points.filter((p) => p[feature] <= t)
         const r = points.filter((p) => p[feature] > t)
         if (!l.length || !r.length) continue
         const score = (l.length * gini(l) + r.length * gini(r)) / points.length
-        if (!best || score < best.score) best = { feature, t, score, l, r }
+        if (!best || score < best.score - 1e-12) best = { feature, t, score, l, r }
       }
     }
     if (!best) return node
@@ -68,41 +81,42 @@ import "./viz.css"
   const splits = (n: Node): Node[] => (n.split ? [n, ...splits(n.split.left), ...splits(n.split.right)] : [])
   const rules = (n: Node, indent = "", label = ""): string =>
     n.split
-      ? `${indent}${label}${n.split.feature} ≤ ${n.split.t.toFixed(2)} ?\n` +
+      ? `${indent}${label}${NAME[n.split.feature]} ≤ ${n.split.t.toFixed(0)} % ?\n` +
         rules(n.split.left, indent + "    ", "yes → ") +
         rules(n.split.right, indent + "    ", "no  → ")
-      : `${indent}${label}predict class ${n.pred}\n`
+      : `${indent}${label}${n.pred ? "bring an umbrella" : "no umbrella"}\n`
 
   class DecisionTree extends HTMLElement {
     connectedCallback() {
       const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
       const depth = $<HTMLInputElement>("[data-depth]")
-      const view = frame({ w: 420, h: 420, x: [0, 10], y: [0, 10], xLabel: "feature x1", yLabel: "feature x2" })
+      const view = frame({ w: 420, h: 420, x: [0, 100], y: [0, 100], xLabel: "cloud cover (%)", yLabel: "humidity (%)" })
 
       const draw = () => {
-        const tree = build(TRAIN, Number(depth.value), { x1: [0, 10], x2: [0, 10] })
+        const tree = build(TRAIN, Number(depth.value), { cloud: [0, 100], hum: [0, 100] })
         let body = ""
         for (const n of leaves(tree)) {
-          const { x1, x2 } = n.box
+          const { cloud, hum } = n.box
           const fill = n.pred ? "var(--primary)" : "var(--secondary)"
-          body += `<rect x="${view.sx(x1[0])}" y="${view.sy(x2[1])}" width="${view.sx(x1[1]) - view.sx(x1[0])}" height="${view.sy(x2[0]) - view.sy(x2[1])}" style="fill:${fill};fill-opacity:${n.pred ? 0.22 : 0.5}"/>`
+          body += `<rect x="${view.sx(cloud[0])}" y="${view.sy(hum[1])}" width="${view.sx(cloud[1]) - view.sx(cloud[0])}" height="${view.sy(hum[0]) - view.sy(hum[1])}" style="fill:${fill};fill-opacity:${n.pred ? 0.22 : 0.5}"/>`
         }
         for (const n of splits(tree)) {
           const { feature, t } = n.split!
-          const [a, b] = n.box[feature === "x1" ? "x2" : "x1"]
+          const [a, b] = n.box[feature === "cloud" ? "hum" : "cloud"]
           body +=
-            feature === "x1"
-              ? `<line class="axis" stroke-width="2" x1="${view.sx(t)}" x2="${view.sx(t)}" y1="${view.sy(a)}" y2="${view.sy(b)}"/>`
-              : `<line class="axis" stroke-width="2" x1="${view.sx(a)}" x2="${view.sx(b)}" y1="${view.sy(t)}" y2="${view.sy(t)}"/>`
+            feature === "cloud"
+              ? `<line class="axis" stroke-width="2" cloud="${view.sx(t)}" hum="${view.sx(t)}" y1="${view.sy(a)}" y2="${view.sy(b)}"/>`
+              : `<line class="axis" stroke-width="2" cloud="${view.sx(a)}" hum="${view.sx(b)}" y1="${view.sy(t)}" y2="${view.sy(t)}"/>`
         }
-        for (const p of TRAIN) body += `<circle class="${p.y ? "hl" : "soft"}" cx="${view.sx(p.x1)}" cy="${view.sy(p.x2)}" r="5"/>`
-        for (const p of TEST) body += `<circle class="hollow" cx="${view.sx(p.x1)}" cy="${view.sy(p.x2)}" r="4.5"/>`
-        $("[data-chart]").innerHTML = view.svg("Training and test points with the regions of the tree", body)
+        for (const p of TRAIN) body += `<circle class="${p.y ? "hl" : "soft"}" cx="${view.sx(p.cloud)}" cy="${view.sy(p.hum)}" r="5.5"/>`
+        body += `<circle class="ref-line" cx="${view.sx(MISLABELLED.cloud)}" cy="${view.sy(MISLABELLED.hum)}" r="10"/>`
+        for (const p of TEST) body += `<circle class="hollow" cx="${view.sx(p.cloud)}" cy="${view.sy(p.hum)}" r="5"/>`
+        $("[data-chart]").innerHTML = view.svg("Days by cloud cover and humidity, with the regions of the tree", body)
         $("[data-depth-out]").textContent = depth.value
         $("[data-readout]").innerHTML = readout([
           ["Leaves (regions)", leaves(tree).length],
-          ["Training accuracy", `${Math.round(accuracy(tree, TRAIN) * 100)}%`],
-          ["Test accuracy (unseen)", `${Math.round(accuracy(tree, TEST) * 100)}%`],
+          ["Training accuracy", `${(accuracy(tree, TRAIN) * 100).toFixed(1)}%`],
+          ["Test accuracy (unseen)", `${(accuracy(tree, TEST) * 100).toFixed(1)}%`],
         ])
         $("[data-rules]").textContent = rules(tree)
       }

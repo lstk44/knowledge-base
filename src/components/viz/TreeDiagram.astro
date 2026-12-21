@@ -1,0 +1,31 @@
+---
+import "./viz.css"
+---
+<figure class="viz not-content">
+  <svg viewBox="0 0 440 254" role="img" aria-label="A decision tree for the umbrella question with three leaves" style="max-width:32rem;margin-inline:auto">
+    <line class="axis" stroke-width="1.5" x1="185" y1="48" x2="80" y2="106"/>
+    <line class="axis" stroke-width="1.5" x1="185" y1="48" x2="290" y2="106"/>
+    <line class="axis" stroke-width="1.5" x1="290" y1="152" x2="215" y2="206"/>
+    <line class="axis" stroke-width="1.5" x1="290" y1="152" x2="365" y2="206"/>
+    <text x="118" y="72" text-anchor="middle" style="font-size:13px">yes</text>
+    <text x="258" y="72" text-anchor="middle" style="font-size:13px">no</text>
+    <text x="236" y="176" text-anchor="middle" style="font-size:13px">yes</text>
+    <text x="342" y="176" text-anchor="middle" style="font-size:13px">no</text>
+    <rect x="110" y="2" width="150" height="46" rx="8" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="185" y="21" text-anchor="middle" style="font-size:13px">humidity ≤ 50 % ?</text>
+    <text x="185" y="39" text-anchor="middle" style="font-size:13px">n = 16, Gini 0.47</text>
+    <rect x="5" y="106" width="150" height="46" rx="8" style="fill:var(--secondary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="80" y="125" text-anchor="middle" style="font-size:13px">No umbrella</text>
+    <text x="80" y="143" text-anchor="middle" style="font-size:13px">n = 6, Gini 0.00</text>
+    <rect x="215" y="106" width="150" height="46" rx="8" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="290" y="125" text-anchor="middle" style="font-size:13px">cloud cover ≤ 58 % ?</text>
+    <text x="290" y="143" text-anchor="middle" style="font-size:13px">n = 10, Gini 0.48</text>
+    <rect x="140" y="206" width="150" height="46" rx="8" style="fill:var(--secondary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="215" y="225" text-anchor="middle" style="font-size:13px">No umbrella</text>
+    <text x="215" y="243" text-anchor="middle" style="font-size:13px">n = 5, Gini 0.32</text>
+    <rect x="290" y="206" width="150" height="46" rx="8" style="fill:var(--primary);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="365" y="225" text-anchor="middle" style="font-size:13px">Umbrella</text>
+    <text x="365" y="243" text-anchor="middle" style="font-size:13px">n = 5, Gini 0.00</text>
+  </svg>
+  <figcaption class="description">The tree grown on the training days of the visualization under Explore, limited to depth 2. The root asks whether the humidity is at most 50 %. If yes, the day is dry and the tree predicts no umbrella. If no, a second question asks whether the cloud cover is at most 58 %: yes predicts no umbrella, no predicts an umbrella. The right child of the root is the 10-day node of the worked example. Each box shows the number of training days that reach it and its Gini impurity.</figcaption>
+</figure>

@@ -1,12 +1,16 @@
 ---
 title: Linear regression
 description: >-
-  Linear regression models a numeric outcome as a straight-line function of an
-  input. The line is chosen to make the squared gaps between the points and the
-  line as small as possible. This is ordinary least squares.
+  Linear regression is a supervised learning method that predicts a numeric
+  outcome as a straight-line function of an input; this note covers a single
+  input. The line is fitted by ordinary least squares, which minimises the total
+  squared gap between the points and the line. It is a fast first model whose
+  coefficients are easy to read, but it assumes a roughly straight relationship
+  and is sensitive to extreme points.
 type: concept
 category: Supervised learning
 status: draft
+prerequisites: []
 tags:
   - linear-regression
   - supervised-learning
@@ -17,120 +21,249 @@ aliases:
 import Quiz from "../../../../components/Quiz.astro"
 import LinearFit from "../../../../components/viz/LinearFit.astro"
 
-## How It Works
-- **Mechanism**:
-	1. Collect pairs of input and outcome values $(x_i, y_i)$.
-	2. Choose a line $\hat{y} = \beta_0 + \beta_1 x$.
-	3. Pick $\beta_0$ and $\beta_1$ to minimise the sum of squared residuals $\sum_i (y_i - \hat{y}_i)^2$.
-	4. Use the fitted line to predict $\hat{y}$ for new inputs.
-- **Residual**: the gap $y_i - \hat{y}_i$ between an observed outcome and the fitted line.
-- **Key assumptions**:
-	- The relationship between input and outcome is roughly linear.
-	- Residuals have similar spread across the range of inputs.
-	- Observations are independent of each other.
-	- Large outliers can pull the line strongly, so check them.
+## Key takeaways
 
-### Try it
+- The model predicts a number as $\hat{y} = \beta_0 + \beta_1 x$: an intercept plus a slope times the input. For house prices, the price is a base amount plus a price per square metre times the living area.
+- The line is fitted by ordinary least squares (OLS): choose the intercept and slope that minimise the sum of squared residuals. Squared error is the default [[Loss functions|loss function]]; the alternatives are covered in that note.
+- With one input, the best slope and intercept have a closed-form formula, so no iteration is needed.
+- The slope reads directly as the change in the outcome per one unit of the input, for example the extra price of one more square metre.
+- Because the gaps are squared, a few extreme points move the line a lot, and the line says little outside the range of the data, such as a mansion in a data set of flats.
 
-<LinearFit />
+## Intuition
 
-## Mathematical Foundation
-For $n$ examples, the slope and intercept that minimise the squared error are
+Suppose you want to estimate what a house is worth from its living area. You have the sale prices of some houses, and larger houses sell for more. Plotting price against area gives a cloud of points that rises from left to right. Linear regression draws the straight line through that cloud that best describes the trend, then reads the price of a new house off the line. It is a [[Supervised learning|supervised learning]] method: it learns from observations whose outcomes are known, then predicts the outcome for new inputs.
+
+Each house has a gap to the line: how far the line is from where the point actually is. A good line keeps all the gaps small. Adding the gaps directly does not work, because gaps above the line and gaps below it cancel. So each gap is first turned into a positive number. Ordinary least squares squares it, which is the default [[Loss functions|loss function]]. Squaring penalises one large gap more than several small ones, so the line pulls toward points that are far away.
+
+The visualization in [Explore](#explore) uses twenty houses and draws these squared gaps as squares, so you can see the total area shrink as the line approaches the best fit.
+
+## Definition and notation
+
+For $n$ observations $(x_i, y_i)$, here $n$ houses with living area $x_i$ and price $y_i$, the model predicts
+
+$$
+\hat{y}_i = \beta_0 + \beta_1 x_i
+$$
+
+| Symbol | Meaning | House example |
+|---|---|---|
+| $x_i$ | Input value of observation $i$ | Living area in m² |
+| $y_i$ | Observed outcome of observation $i$ | Sale price in thousand € |
+| $\hat{y}_i$ | Outcome predicted by the line | Price the line predicts |
+| $\beta_0$ | Intercept: the predicted outcome when $x = 0$ | Base price in thousand € |
+| $\beta_1$ | Slope: the change in the predicted outcome per unit of $x$ | Price of one more m² in thousand € |
+| $r_i = y_i - \hat{y}_i$ | Residual: the gap between observation and line | Actual price minus predicted price |
+
+Least squares chooses $\beta_0$ and $\beta_1$ to minimise the sum of squared residuals
+
+$$
+S(\beta_0, \beta_1) = \sum_{i=1}^{n} \big(y_i - \beta_0 - \beta_1 x_i\big)^2
+$$
+
+Squared error is the default loss for regression. Other losses, such as absolute error, are covered in [[Loss functions]].
+
+## How it works
+
+1. Collect pairs of input and outcome values $(x_i, y_i)$.
+2. Compute the sample means $\bar{x}$ and $\bar{y}$.
+3. Compute the slope and the intercept:
 
 $$
 \hat{\beta}_1 = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}, \qquad \hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}
 $$
 
-where $\bar{x}$ and $\bar{y}$ are the sample means. The training error is the mean squared error
+4. Use the fitted line to predict $\hat{y}$ for a new input.
+
+The same line can also be found by repeated small steps downhill on $S$, which is what [[Gradient descent]] does. That route matters when a model has too many inputs for a closed-form formula to be practical.
+
+### Example
+
+Four houses with living areas $x = 50, 70, 90, 110$ square metres sold for $y = 155, 205, 280, 320$ thousand euros. The means are $\bar{x} = 80$ and $\bar{y} = 240$. The sums are $\sum (x_i - \bar{x})(y_i - \bar{y}) = 5700$ and $\sum (x_i - \bar{x})^2 = 2000$, so
 
 $$
-\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} \big(y_i - \hat{y}_i\big)^2
+\hat{\beta}_1 = \frac{5700}{2000} = 2.85, \qquad \hat{\beta}_0 = 240 - 2.85 \times 80 = 12
 $$
 
-## Implementation Example
+Each extra square metre adds 2.85 thousand euros to the predicted price. The prediction for a 100 m² house is $12 + 2.85 \times 100 = 297$ thousand euros. The residuals are $0.5, -6.5, 11.5, -5.5$, which sum to zero, and the mean squared error is $205 / 4 = 51.25$.
+
 ```python
 import numpy as np
 from sklearn.linear_model import LinearRegression
 
-X = np.array([[1.0], [2.0], [3.0], [4.0]])
-y = np.array([2.1, 3.9, 6.2, 7.8])
+area = np.array([[50.0], [70.0], [90.0], [110.0]])  # living area in m²
+price = np.array([155.0, 205.0, 280.0, 320.0])      # price in thousand €
 
-model = LinearRegression().fit(X, y)
-print(model.intercept_, model.coef_)  # beta_0 and beta_1
-print(model.predict(np.array([5.0]).reshape(1, -1)))  # prediction for a new input
+model = LinearRegression().fit(area, price)
+print(model.intercept_, model.coef_)  # 12.0 [2.85]
+print(model.predict([[100.0]]))       # [297.]
 ```
 
-## When to Use and When to Avoid
-- **Use when**:
-	- The outcome is numeric and the relationship with the input is roughly straight.
-	- You need an interpretable model: each coefficient says how much the outcome changes per unit of an input.
-- **Avoid when**:
-	- The relationship is clearly curved. Add transformed inputs or use a different model.
-	- Outliers dominate the fit. Check residuals before trusting the line.
-	- You are judging the model on the same data it was fitted to. Use a [[Holdout method]] split to estimate how it will do on new data.
+## Derivation
+
+<details>
+<summary>Show why these formulas minimise the squared error</summary>
+
+The function $S(\beta_0, \beta_1)$ is a sum of squares, so it is smallest where both partial derivatives are zero.
+
+**Intercept.** Differentiate with respect to $\beta_0$:
+
+$$
+\frac{\partial S}{\partial \beta_0} = -2 \sum_{i=1}^{n} (y_i - \beta_0 - \beta_1 x_i) = 0
+$$
+
+Dividing by $-2n$ gives $\bar{y} - \beta_0 - \beta_1 \bar{x} = 0$, so $\beta_0 = \bar{y} - \beta_1 \bar{x}$. The same equation says $\sum_i r_i = 0$: with an intercept in the model, the residuals always sum to zero.
+
+**Slope.** Differentiate with respect to $\beta_1$:
+
+$$
+\frac{\partial S}{\partial \beta_1} = -2 \sum_{i=1}^{n} x_i (y_i - \beta_0 - \beta_1 x_i) = 0
+$$
+
+Substitute $\beta_0 = \bar{y} - \beta_1 \bar{x}$:
+
+$$
+\sum_{i=1}^{n} x_i \big( (y_i - \bar{y}) - \beta_1 (x_i - \bar{x}) \big) = 0
+\quad\Rightarrow\quad
+\beta_1 = \frac{\sum_i x_i (y_i - \bar{y})}{\sum_i x_i (x_i - \bar{x})}
+$$
+
+Because $\sum_i (y_i - \bar{y}) = 0$ and $\sum_i (x_i - \bar{x}) = 0$, the numerator equals $\sum_i (x_i - \bar{x})(y_i - \bar{y})$ and the denominator equals $\sum_i (x_i - \bar{x})^2$. This gives the slope formula above.
+
+**Minimum.** The second derivatives are $\partial^2 S / \partial \beta_0^2 = 2n$ and $\partial^2 S / \partial \beta_1^2 = 2 \sum_i x_i^2$. The determinant of the second-derivative matrix is $4n \sum_i (x_i - \bar{x})^2$, which is positive as long as the $x_i$ are not all equal. So the point found is a minimum.
+
+</details>
+
+## Assumptions and limits
+
+- **Linear relationship.** The outcome rises or falls roughly in a straight line with the input. If the price per square metre drops for very large houses, the pattern curves and needs transformed inputs or a different model.
+- **Similar spread.** The residuals have about the same spread across the range of inputs.
+- **Independent observations.** One observation does not depend on another, as it would for repeated measurements of the same thing over time.
+- **Sensitive to extreme points.** Because the gaps are squared, a point far from the others, especially at a high or low input value, can move the line noticeably. Check the largest residuals before trusting a fit.
+- **Valid only inside the data range.** The line was fitted to inputs in a certain range. Predictions far outside that range are guesses.
+- **One input only.** This note covers a single input. Several inputs extend the same idea; see [[Multiple linear regression]].
+
+## Pitfalls
+
+- **Judging the fit on the data it was fitted to.** A small error on the training points does not show that the model predicts new data well. Hold some data back and measure the error there; see [[Holdout method]].
+- **Extrapolating.** Reading predictions far beyond the observed inputs treats the straight line as a law of nature.
+- **Reading a slope as a cause.** A slope describes how the outcome and the input move together in the data. It does not show that changing the input changes the outcome.
+- **Trusting the line without looking at the points.** Quite different point clouds can produce nearly the same line. Plot the data and the residuals.
+
+## Explore
+
+<LinearFit />
+
+Things to try:
+
+1. Move the line by hand until the squared gaps look as small as you can make them, then press **Best fit** and compare.
+2. Press **Add outlier**, which adds a large house that sold unusually cheaply, then **Best fit**, and watch the dashed line move.
+3. Hide the squared gaps and judge the fit by eye, then show them again and see how close you were.
 
 ## Check your understanding
 
 <Quiz
   questions={[
   {
-    "question": "What does the squared error measure?",
+    "question": "In the model above, what is a residual?",
+    "chapter": "Definition and notation",
     "answers": [
-      {
-        "text": "The gap between each point and the line, squared and added up.",
-        "feedback": "Correct. Each gap is squared so that positive and negative gaps both count, then the squares are added up."
-      },
       {
         "text": "The slope of the line.",
-        "feedback": "Not quite. The slope is a parameter of the line; the squared error measures how well the line fits."
+        "feedback": "Not quite. The slope is the parameter β₁; a residual is a gap between one point and the line."
       },
       {
-        "text": "The number of points.",
-        "feedback": "Not quite. The number of points is not part of the error."
+        "text": "The gap between an observed outcome and the value the line predicts for it.",
+        "correct": true,
+        "feedback": "Correct. The residual is rᵢ = yᵢ − ŷᵢ, one gap per observation."
+      },
+      {
+        "text": "The predicted outcome for a new input.",
+        "feedback": "Not quite. That is a prediction ŷ. A residual compares an observed outcome with its prediction."
       }
     ]
   },
   {
-    "question": "Add the outlier and press \"Best fit\". What happens to the line?",
+    "question": "A fitted line is price = 12 + 2.85 × area, with area in m² and price in thousand €. What price does it predict for a 100 m² house?",
+    "chapter": "How it works",
     "answers": [
       {
-        "text": "It stays exactly where it was.",
-        "feedback": "Not quite. Press the button to refit; the outlier changes the least-squares line."
+        "text": "285 thousand €",
+        "feedback": "Not quite. 2.85 × 100 = 285 uses the slope term only and leaves out the intercept 12."
       },
       {
-        "text": "It tilts toward the outlier.",
-        "feedback": "Correct. The outlier's gap is large, and squaring makes it count heavily, so the fitted line moves toward it."
+        "text": "112 thousand €",
+        "feedback": "Not quite. This adds the area to the intercept. The slope must multiply the area: 2.85 × 100."
       },
       {
-        "text": "It becomes flat whatever the data.",
-        "feedback": "Not quite. The line depends on the data, so it does not stay flat for every dataset."
+        "text": "297 thousand €",
+        "correct": true,
+        "feedback": "Correct. 12 + 2.85 × 100 = 12 + 285 = 297."
       }
     ]
   },
   {
-    "question": "Why look at the residuals after fitting a line?",
+    "question": "In Explore, you add a very large house that sold far below the line, and press Best fit. What happens to the slope?",
+    "chapter": "Assumptions and limits",
     "answers": [
       {
-        "text": "They show where the straight-line model fits poorly, such as outliers or curvature.",
-        "feedback": "Correct. A residual plot shows where the line misses, which helps you spot curvature or outliers."
+        "text": "It gets smaller, because the line tilts down toward the outlier.",
+        "correct": true,
+        "feedback": "Correct. The new house's gap is large and squaring makes it count heavily, so the fitted line moves toward it."
       },
       {
-        "text": "They are the coefficients of the model.",
-        "feedback": "Not quite. The coefficients are the slope and intercept; residuals are the gaps between points and the line."
+        "text": "It stays the same, because one point out of twenty-one has little weight.",
+        "feedback": "Not quite. A point far from the others, especially at an extreme input value, can change the least-squares line a lot."
       },
       {
-        "text": "They are always zero for least squares.",
-        "feedback": "Not quite. Least-squares residuals average to zero when there is an intercept, but individual residuals are not zero."
+        "text": "It gets larger, because more data always makes the line steeper.",
+        "feedback": "Not quite. More data does not by itself make the line steeper. Here the new house lies below the line, which pulls the slope down."
+      }
+    ]
+  },
+  {
+    "question": "Someone fits a line, finds a very small squared error on the same points, and says it will therefore predict new data just as well. What is wrong with this?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "Nothing. A small error means the model is good.",
+        "feedback": "Not quite. The error on the fitting data can be small even when the model predicts new data poorly."
+      },
+      {
+        "text": "Squared error is unreliable and should never be used.",
+        "feedback": "Not quite. Squared error is a standard measure. The problem is which data it was computed on."
+      },
+      {
+        "text": "The error was measured on the data used for fitting, so it says little about unseen data.",
+        "correct": true,
+        "feedback": "Correct. To estimate performance on new data, measure the error on points held back from the fit."
+      }
+    ]
+  },
+  {
+    "question": "Why do the residuals of a least-squares line with an intercept always sum to zero?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "Because the points are always spread evenly around the line.",
+        "feedback": "Not quite. The points can be spread unevenly. The sum is zero because of how the intercept is chosen."
+      },
+      {
+        "text": "Because the residuals are squared before they are added.",
+        "feedback": "Not quite. Squaring makes every term positive, so squared residuals do not sum to zero. The plain residuals do."
+      },
+      {
+        "text": "Because setting the derivative with respect to the intercept to zero gives exactly: the residuals add up to 0.",
+        "correct": true,
+        "feedback": "Correct. The derivative of the squared error with respect to the intercept is −2 times the sum of the residuals, and it is zero at the minimum."
       }
     ]
   }
 ]}
 />
 
-## Related
-- Hub: [[Home]]
-- Evaluate a fitted model on unseen data: [[Holdout method]]
-- Fit the same model iteratively: [[Gradient descent]]
-
 ## References
-- [scikit-learn: Linear models](https://scikit-learn.org/stable/modules/linear_model.html)
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 3: Linear regression.
+- Hastie, Tibshirani, Friedman. [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/), section 3.2: Linear regression models and least squares.
+- scikit-learn documentation: [Linear models](https://scikit-learn.org/stable/modules/linear_model.html).
+- Wikipedia: [Ordinary least squares](https://en.wikipedia.org/wiki/Ordinary_least_squares).

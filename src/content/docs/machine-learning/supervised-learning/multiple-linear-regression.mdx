@@ -1,0 +1,33 @@
+---
+title: Multiple linear regression
+description: >-
+  Multiple linear regression extends linear regression to several inputs: the
+  outcome is predicted as an intercept plus one weighted term per input, and the
+  weights are fitted by ordinary least squares. Each weight is read with the
+  other inputs held fixed. Inputs that are strongly related to each other make
+  individual weights unstable, and the model still assumes a roughly linear
+  relationship.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - linear-regression
+  - supervised-learning
+aliases: []
+---
+
+## Key takeaways
+
+- A house price can depend on the living area and also on the number of bedrooms and the age of the house. With $p$ inputs the model predicts $\hat{y} = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p$. With one input it is [[Linear regression]]. With two inputs the fitted model is a plane.
+- The weights are fitted by minimising the sum of squared residuals, the default [[Loss functions|loss function]], as in [[Linear regression]].
+- Each weight $\beta_j$ is the change in the predicted outcome per one unit of $x_j$, with the other inputs held fixed, for example the price of one extra bedroom in houses of the same area.
+- In matrix notation the least-squares solution is $\hat{\boldsymbol{\beta}} = (X^\top X)^{-1} X^\top \mathbf{y}$, which exists when no input is a perfect combination of the others.
+- When inputs are strongly correlated with each other, such as living area and number of rooms, the individual weights become unstable even if the predictions stay accurate.
+- It is a [[Supervised learning]] method for numeric outcomes.
+
+## References
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 3: Linear regression, multiple linear regression.
+- Hastie, Tibshirani, Friedman. [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/), section 3.2: Linear regression models and least squares.
+- scikit-learn documentation: [Linear models](https://scikit-learn.org/stable/modules/linear_model.html).

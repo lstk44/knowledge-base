@@ -1,0 +1,260 @@
+---
+title: Firewall
+description: >-
+  A firewall decides which network traffic may pass by checking each packet
+  against an ordered list of rules, for example "allow web traffic from
+  anywhere, allow remote login only from the office". It is the first line of
+  defence of every cloud network, but it only sees addresses and ports, not
+  what the traffic means, and a single wrong rule can open a system to the
+  whole internet. This note covers rule-based packet filtering.
+type: concept
+category: Networking
+status: draft
+prerequisites: []
+tags:
+  - networking
+  - security
+  - firewall
+aliases:
+  - Packet filter
+  - Security group
+---
+import Quiz from "../../../../components/Quiz.astro"
+import FirewallRules from "../../../../components/viz/FirewallRules.astro"
+
+## Key takeaways
+
+- A firewall compares each packet with a list of rules. A rule names a source, a port and an action, which is allow or deny.
+- Rules are read from top to bottom and the first match decides, in many firewalls. The order of the rules therefore matters.
+- A packet that matches no rule is handled by the default. The safe default is deny: allow only what is needed.
+- A firewall sees addresses and ports, not the content. It cannot tell a harmless request from an attack on an open port.
+- The most common mistake is opening a port to the whole internet, written `0.0.0.0/0`, when only a few addresses need it.
+
+## What it is and when to use it
+
+A firewall is a doorman with a guest list. Everyone who arrives is checked against the list. A person on the list is let in through the door they are allowed to use, and everyone else is turned away. Nobody asks what the guest intends to do inside.
+
+Use one on every network that is reachable from outside, and on every server. In the cloud it is switched on by default. The work lies in writing the list: a server that offers a website needs the web port open to everyone, a remote login port open only to the office, and everything else closed.
+
+The visualization in [Explore](#explore) lets you send test packets through a small rule list.
+
+## Core concepts
+
+- **Packet.** A small unit of network traffic. It carries a source address, a destination address, a protocol and a port. Addresses are explained in [[IP address]].
+- **Port.** A number that names a service on a device. Examples: 443 for secure web traffic, 22 for remote login, 3306 for a MySQL database.
+- **Rule.** A condition and an action: for example "allow TCP port 443 from anywhere". The source is written as an address range such as `203.0.113.0/24`, and `0.0.0.0/0` means every address.
+- **Rule order.** In a classic firewall the rules form an ordered list and the first rule that matches decides. Rules further down are not looked at.
+- **Default action.** What happens to a packet that matches no rule. Allowing it by default is risky, and denying it is the safe choice.
+- **Inbound and outbound.** Rules for traffic coming in and traffic going out. Inbound rules matter most.
+- **Stateful.** A stateful firewall remembers a connection. If a client inside starts a connection, the replies are let in automatically, without an extra rule.
+
+## How it works
+
+1. A packet arrives at the firewall.
+2. The firewall reads its source address, protocol and destination port.
+3. It goes through the rules from the top. The first rule whose conditions all match is applied, and the packet is allowed or dropped.
+4. If no rule matches, the default action is applied.
+
+### Example
+
+The rules of the visualization, in this order, are:
+
+| # | Action | Port | Source |
+|---|---|---|---|
+| 1 | Deny | any | `198.51.100.7` |
+| 2 | Allow | TCP 443 | anywhere |
+| 3 | Allow | TCP 22 | `203.0.113.0/24` |
+| 4 | Deny | any | anywhere (the default) |
+
+- A packet from `203.0.113.50`, the office, to port 22 skips rules 1 and 2 and matches rule 3: allowed.
+- A packet from `198.51.100.7`, a blocked address, to port 443 matches rule 1 first: denied. Rule 2 would have allowed it, but is never reached. If the two rules swap places, the allow rule matches first and the packet is allowed. This is why the order matters.
+- A packet from `192.0.2.99`, a stranger, to port 22 matches no rule from 1 to 3, so the default denies it.
+
+The addresses are taken from ranges that are reserved for examples, so they do not belong to real networks.
+
+## Example configuration
+
+On a Linux server, the program `ufw` builds the same kind of list. The commands first set the default, then add the exceptions:
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow 443/tcp
+sudo ufw allow from 203.0.113.0/24 to any port 22 proto tcp
+sudo ufw enable
+sudo ufw status numbered
+```
+
+Cloud providers offer the same idea under another name. An AWS security group has only allow rules, everything else is denied, and replies to allowed connections pass automatically:
+
+```hcl
+resource "aws_security_group" "web" {
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]           # the web port is open to everyone
+  }
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["203.0.113.0/24"]      # remote login only from the office
+  }
+}
+```
+
+Security groups have no deny rules and no order. Their network-level counterpart, the network ACL, has numbered allow and deny rules and does not remember connections, so it needs rules for the replies as well.
+
+## Cost and limits
+
+- **Usually free.** Filtering by rules is a built-in feature. Managed firewalls with deeper inspection are paid services.
+- **Limited insight.** A rule list looks at addresses and ports only. Traffic to an open port is allowed whatever it contains, and encrypted content cannot be read.
+- **A limit on rules.** Providers cap the number of rules per group. A very long list is also hard to read and check.
+- **Address-based rules go stale.** If the office changes its address, the rule for remote login no longer matches and people are locked out.
+
+## Security
+
+- **Default deny.** Start with everything closed and open one thing at a time.
+- **Smallest source possible.** Remote login, databases and admin pages should never be open to `0.0.0.0/0`. Name the addresses that need them.
+- **Close what you no longer use.** An unused open port is only a risk.
+- **Review the list.** Read the rules regularly and remove ones nobody can explain.
+- **A firewall is one layer.** Keep software updated and require strong logins as well. A private [[IP address]] and a firewall together do not replace them.
+
+## Explore
+
+<FirewallRules />
+
+Things to try:
+
+1. Send a packet from the office to port 22. Rule 3 allows it. Untick rule 3 and send it again. Nothing matches, so the default denies it.
+2. Send a packet from the blocked address to port 443. Rule 1 denies it. Press **Swap the first two rules** and send it again. The web rule now comes first and allows it.
+3. Send a packet from the stranger to port 3306. No rule matches, so the default denies it. The database port stays closed because nobody opened it.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "What does a firewall look at when it decides about a packet?",
+    "chapter": "Core concepts",
+    "answers": [
+      {
+        "text": "The addresses, the protocol and the port.",
+        "correct": true,
+        "feedback": "Correct. A rule-based firewall compares these fields with its rules. It does not judge what the traffic means."
+      },
+      {
+        "text": "Whether the message is harmful or not.",
+        "feedback": "Not quite. A rule-based firewall does not read the meaning of the traffic. Traffic to an allowed port passes whatever it contains."
+      },
+      {
+        "text": "Only the time of day.",
+        "feedback": "Not quite. Rules are about who and which port, not when."
+      }
+    ]
+  },
+  {
+    "question": "A packet matches rule 2 (allow) and also rule 5 (deny). What happens in a classic ordered firewall?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "It is denied, because deny always wins.",
+        "feedback": "Not quite. In an ordered list the first match decides, and rule 2 comes before rule 5."
+      },
+      {
+        "text": "It is allowed, because rule 2 is the first rule that matches.",
+        "correct": true,
+        "feedback": "Correct. The rules below the first match are not looked at."
+      },
+      {
+        "text": "It is held until an administrator decides.",
+        "feedback": "Not quite. The firewall decides by itself, from the first matching rule."
+      }
+    ]
+  },
+  {
+    "question": "A packet from 192.0.2.99 to port 22 arrives at the rule list in the visualization. What is the result?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "Allowed by rule 3, since port 22 is open.",
+        "feedback": "Not quite. Rule 3 allows port 22 only from 203.0.113.0/24, and 192.0.2.99 is not in that range."
+      },
+      {
+        "text": "Allowed by rule 2, since everyone may use the web.",
+        "feedback": "Not quite. Rule 2 is for port 443. This packet goes to port 22."
+      },
+      {
+        "text": "Denied by the default, since no rule matches.",
+        "correct": true,
+        "feedback": "Correct. The source is outside the office range and the port is not 443, so only the default rule is left."
+      }
+    ]
+  },
+  {
+    "question": "A database server should be used only by the web servers in the same network. Someone opens port 3306 to 0.0.0.0/0 to make it work quickly. What is wrong?",
+    "chapter": "Security",
+    "answers": [
+      {
+        "text": "Nothing. Port 3306 is only used by databases, so it is safe.",
+        "feedback": "Not quite. An open database port can be tried by anyone on the internet."
+      },
+      {
+        "text": "The port number must be above 10 000.",
+        "feedback": "Not quite. The port number is not the problem. The source range is."
+      },
+      {
+        "text": "It lets the whole internet try to reach the database. The source should be only the web servers.",
+        "correct": true,
+        "feedback": "Correct. Name the smallest set of sources that needs access, for example the address range of the web servers."
+      }
+    ]
+  },
+  {
+    "question": "In the visualization you swap rule 1 (deny the blocked address) and rule 2 (allow port 443 from anywhere). What changes for a packet from the blocked address to port 443?",
+    "chapter": "Example",
+    "answers": [
+      {
+        "text": "Nothing. It is denied either way.",
+        "feedback": "Not quite. With the swap the allow rule comes first and matches, so the deny rule is never reached."
+      },
+      {
+        "text": "It is now allowed, because the allow rule matches first.",
+        "correct": true,
+        "feedback": "Correct. The order of the rules changes the outcome, so put narrow deny rules above broad allow rules."
+      },
+      {
+        "text": "It is now held back until both rules are checked.",
+        "feedback": "Not quite. The first matching rule decides at once."
+      }
+    ]
+  },
+  {
+    "question": "Why is default deny the safer default?",
+    "chapter": "Security",
+    "answers": [
+      {
+        "text": "It makes the network faster.",
+        "feedback": "Not quite. Speed is not the reason. The reason is what happens to traffic that nobody thought about."
+      },
+      {
+        "text": "A forgotten case is blocked, so a mistake costs a missing service and not an open door.",
+        "correct": true,
+        "feedback": "Correct. With default allow, every case you forgot is open. With default deny, you notice a missing rule because something stops working."
+      },
+      {
+        "text": "It removes the need for any other rule.",
+        "feedback": "Not quite. You still need allow rules for the traffic that should pass."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- National Institute of Standards and Technology. [Guidelines on Firewalls and Firewall Policy (SP 800-41 Rev. 1)](https://csrc.nist.gov/pubs/sp/800/41/r1/final).
+- AWS documentation: [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html) and [Network ACLs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html).
+- Ubuntu community help: [UFW](https://help.ubuntu.com/community/UFW).
+- Internet Engineering Task Force. [RFC 5737: IPv4 Address Blocks Reserved for Documentation](https://www.rfc-editor.org/rfc/rfc5737).
