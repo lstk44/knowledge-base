@@ -1,0 +1,36 @@
+---
+// The "On this page" column with a button to hide it. The choice is remembered in the browser.
+import Default from "@astrojs/starlight/components/PageSidebar.astro"
+---
+<script is:inline>
+  if (localStorage.getItem("toc-hidden") === "1") document.documentElement.setAttribute("data-toc-hidden", "")
+</script>
+<Default />
+<script>
+  const root = document.documentElement
+  const button = document.createElement("button")
+  button.type = "button"
+  button.className = "toc-toggle"
+  const sync = () => {
+    const hidden = root.hasAttribute("data-toc-hidden")
+    button.textContent = hidden ? "Show contents" : "Hide contents"
+    button.setAttribute("aria-pressed", String(hidden))
+  }
+  button.addEventListener("click", () => {
+    const hidden = root.toggleAttribute("data-toc-hidden")
+    localStorage.setItem("toc-hidden", hidden ? "1" : "0")
+    sync()
+  })
+  sync()
+  document.body.append(button)
+</script>
+
+<style is:global>
+  .toc-toggle { display: none; }
+  @media (min-width: 72rem) {
+    .toc-toggle { display: block; position: fixed; right: 1rem; bottom: 1rem; z-index: 5; min-height: 2.5rem; padding: 0.25rem 0.75rem; border: 1px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: var(--sl-text-sm); cursor: pointer; }
+    .toc-toggle:hover { background: var(--secondary); }
+    html[data-toc-hidden] .right-sidebar-container { display: none; }
+    html[data-toc-hidden][data-has-toc] .main-pane { --sl-content-margin-inline: auto; width: 100%; }
+  }
+</style>
