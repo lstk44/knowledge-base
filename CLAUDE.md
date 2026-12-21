@@ -45,7 +45,7 @@ Use this procedure whenever the owner asks for a new topic note.
 
 ## Notes
 
-- **Areas.** `data-science-ml/`, `infrastructure-cloud/`, `data-engineering/`, `software-devops/`. A new area needs the owner's agreement and an entry in `src/lib/areas.mjs`.
+- **Areas.** `machine-learning/`, `cloud-infrastructure/`, `data-engineering/`, `devops/`. A new area needs the owner's agreement and an entry in `src/lib/areas.mjs`.
 - **Placement.** File a note under the area you would study it for. Use tags for topics that cross areas. Standalone methods such as gradient descent get their own note.
 - **Folders.** The category folder is the lowercase, hyphenated form of the `category:` field, for example `category: Supervised learning` gives `supervised-learning/`.
 - **Naming.** Lowercase, hyphenated file names that match the title, for example `mean-squared-error.mdx`.

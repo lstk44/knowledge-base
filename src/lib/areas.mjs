@@ -1,6 +1,6 @@
 export const areas = {
-  "data-science-ml": "Data science and machine learning",
-  "infrastructure-cloud": "Infrastructure and cloud",
+  "machine-learning": "Machine learning",
+  "cloud-infrastructure": "Cloud infrastructure",
   "data-engineering": "Data engineering",
-  "software-devops": "Software and DevOps",
+  "devops": "DevOps",
 }
