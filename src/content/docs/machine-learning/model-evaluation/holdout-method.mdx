@@ -1,12 +1,16 @@
 ---
 title: Holdout method
 description: >-
-  The holdout method splits a dataset once into a training set and a held-out
-  test set. The model is fitted only on the training set, and its performance on
-  the test set estimates how it will perform on new data.
+  The holdout method evaluates a supervised model by splitting the data once
+  into a training set, used to fit the model, and a test set that the model
+  never sees, used to estimate how it will perform on new data. It is simple
+  and fast, but with little data the score depends strongly on which examples
+  were held out, and the estimate is honest only if the test set plays no part
+  in building or choosing the model.
 type: concept
 category: Model evaluation
 status: draft
+prerequisites: []
 tags:
   - model-evaluation
   - data-splitting
@@ -15,112 +19,254 @@ aliases:
   - Train-test split
 ---
 import Quiz from "../../../../components/Quiz.astro"
-import HoldoutSplit from "../../../../components/viz/HoldoutSplit.astro"
+import SplitDiagram from "../../../../components/viz/SplitDiagram.astro"
 
-## How It Works
-- **Mechanism**:
-	1. Shuffle the data (unless the order matters, see below).
-	2. Split it into a training set (for example 80%) and a holdout set (the remaining 20%).
-	3. Fit the model on the training set only.
-	4. Measure the chosen metric on the holdout set and report that score.
-- **Three-way variant**: when you also tune hyperparameters, split off a validation set from the training data. Tune on the validation set and keep the test set untouched until the final evaluation.
-- **Key assumptions**:
-	- The holdout set is representative of the data the model will meet in use.
-	- The holdout data was not used in any way while the model was built, including preprocessing and feature choices.
+## Key takeaways
 
-### Try it
+- Split the data once. Fit the model on the training set only, then score it on the test set, which it has never seen.
+- The test score estimates performance on new data. The error on the training set does not, because the model has already adapted to those examples.
+- The estimate is unbiased for the fitted model, and its random error shrinks in proportion to one over the square root of the test set size.
+- When choosing between models or settings, use a separate validation set for the choice and touch the test set once, at the end.
+- With little data, a single split gives a noisy score. With time-ordered data, split by time instead of at random.
 
-<HoldoutSplit />
+## Intuition
 
-## Mathematical Foundation
-For a holdout set of $m$ examples $(x_i, y_i)$ and a model $\hat{f}$ trained only on the training set, the holdout estimate of the expected loss is
+A teacher who wants to know whether a student has understood a subject does not use the practice questions as the exam. The same holds for a model that predicts house prices: a model that has memorised the prices of the houses it was fitted to says nothing about a house it has never seen. A student who has worked through the practice questions may have memorised their answers, and a good result on them says little about new questions. The teacher keeps back questions the student has never seen.
+
+The holdout method does the same for a model of the kind described in [[Supervised learning]]. A model fitted to a set of examples can adapt to the quirks of those particular examples, so its error on them is too optimistic. Setting some examples aside before fitting gives an honest test: the model has to predict outcomes it has never seen.
+
+The diagram under [Definition and notation](#definition-and-notation) shows how the data is divided.
+
+## Definition and notation
+
+Let the data contain $n$ examples $(x_i, y_i)$. A split divides them into
+
+| Set | Size | Used for |
+|---|---|---|
+| Training set | $n - m$ | Fitting the model |
+| Test set | $m$ | Estimating performance on new data, once |
+
+Let $\hat{f}$ be the model fitted to the training set only, and let $\ell$ be the loss, the cost of one prediction (see [[Loss functions]]). The holdout estimate of the average loss on new data is
 
 $$
-\hat{R}_{\text{holdout}} = \frac{1}{m} \sum_{i=1}^{m} L\big(y_i, \hat{f}(x_i)\big)
+\hat{R}_{\text{holdout}} = \frac{1}{m} \sum_{i=1}^{m} \ell\big(y_i, \hat{f}(x_i)\big)
 $$
 
-where $L$ is the loss, for example squared error or 0/1 loss.
+where the sum runs over the test examples only. For numeric outcomes the usual choice of $\ell$ is the squared error $(y - \hat{f}(x))^2$, which makes $\hat{R}_{\text{holdout}}$ the mean squared error.
 
-## Implementation Example
+The **three-way variant** adds a validation set. The data is split into a training set, a validation set and a test set, for example 60%, 20% and 20%.
+
+<SplitDiagram />
+
+## How it works
+
+1. Shuffle the data, unless its order matters (see [Assumptions and limits](#assumptions-and-limits)).
+2. Split it into a training set and a test set, for example 80% and 20%.
+3. Fit the model on the training set only.
+4. Compute the loss on the test set and report it.
+
+When the model has settings to choose, such as the degree of a polynomial, use the three-way variant:
+
+1. Split into training, validation and test sets.
+2. Fit each candidate on the training set and compute its loss on the validation set.
+3. Pick the candidate with the lowest validation loss.
+4. Compute its loss on the test set, once, and report that.
+
+**Choosing the split size.** A larger test set gives a more precise estimate. A smaller training set gives a model that is slightly worse than one fitted to all the data. Splits such as 80/20 or 70/30 balance the two.
+
+### Example
+
+A house-price model is scored on a test set of four houses that it was not fitted to. Its gaps, observed price minus predicted price in units of €100 000, are $0.5, -1.0, 0.0, 1.5$. With squared error, the holdout estimate is
+
+$$
+\hat{R}_{\text{holdout}} = \frac{0.5^2 + (-1.0)^2 + 0.0^2 + 1.5^2}{4} = \frac{3.5}{4} = 0.875
+$$
+
 ```python
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import train_test_split
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y  # stratify only for classification
-)
-model.fit(X_train, y_train)
-score = model.score(X_test, y_test)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+model = LinearRegression().fit(X_train, y_train)
+holdout_mse = mean_squared_error(y_test, model.predict(X_test))
 ```
 
-## When to Use and When to Avoid
-- **Use when**:
-	- The dataset is large enough that a single split gives a stable estimate.
-	- You need one quick, simple estimate of performance.
-- **Avoid when**:
-	- The dataset is small. The score then depends heavily on which examples land in the holdout set. Cross-validation is the usual alternative; there is no note on it yet.
-	- The data has a time order. Split by time instead of at random, so the model never trains on the future.
-	- You keep tuning against the holdout set. It then stops being an unbiased estimate.
+For the three-way variant, split twice. The second split takes 25% of the remaining 80%, which is 20% of the data:
+
+```python
+X_rest, X_test, y_rest, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+X_train, X_val, y_train, y_val = train_test_split(X_rest, y_rest, test_size=0.25, random_state=42)
+```
+
+## Derivation
+
+<details>
+<summary>Show why the estimate is unbiased and how its error shrinks with the test set size</summary>
+
+Fix the fitted model $\hat{f}$. It was built from the training set alone, so the $m$ test examples are independent of it. Suppose they are drawn independently from the same distribution as future data. Write $Z_i = \ell\big(y_i, \hat{f}(x_i)\big)$ for the loss on test example $i$. Let $R = \mathbb{E}[Z_i]$ be the true average loss of $\hat{f}$ on new data, and let $\sigma^2 = \operatorname{Var}(Z_i)$.
+
+**Unbiased.** The estimate is $\hat{R}_{\text{holdout}} = \frac{1}{m} \sum_i Z_i$, so
+
+$$
+\mathbb{E}\big[\hat{R}_{\text{holdout}}\big] = \frac{1}{m} \sum_{i=1}^{m} \mathbb{E}[Z_i] = R
+$$
+
+On average the test score equals the true average loss of this fitted model.
+
+**Spread.** Because the $Z_i$ are independent, their variances add:
+
+$$
+\operatorname{Var}\big(\hat{R}_{\text{holdout}}\big) = \frac{1}{m^2} \sum_{i=1}^{m} \operatorname{Var}(Z_i) = \frac{\sigma^2}{m}
+$$
+
+The standard error is therefore $\sigma / \sqrt{m}$. For example, with $\sigma = 2$, a test set of 100 gives a standard error of $0.2$, and a test set of 400 gives $0.1$. Quadrupling the test set halves the error.
+
+**Where it breaks.** The argument needs $\hat{f}$ to be independent of the test examples. If the test set influenced the model, or the choice among several models, the $Z_i$ are no longer independent draws for the chosen model. The score is then optimistic, because choosing the best of several noisy scores favours the ones that were lucky.
+
+</details>
+
+## Assumptions and limits
+
+- **The test set represents future data.** The examples must come from the same distribution as the data the model will meet in use.
+- **Examples are independent.** Duplicates, near-duplicates or examples from the same source, such as several records of one patient, must not be spread across the training and test sets. Split by source instead.
+- **The test set stays untouched.** No part of building the model may use it, including preprocessing such as scaling and the choice of features.
+- **One split gives one noisy number.** The score depends on which examples were held out. With little data this variation is large, and cross-validation, which averages over several splits, is the usual remedy. There is no note on it yet.
+- **Time order matters.** For data ordered in time, split by time: train on the past and test on the future.
+- **The estimate is slightly pessimistic for the final model.** The model that is finally used is often refitted on all the data, and it has more data than the model that was tested.
+
+## Pitfalls
+
+- **Tuning against the test set.** Trying several models and reporting the best test score makes the reported score optimistic. Choose with the validation set and use the test set once.
+- **Leaking test information through preprocessing.** Computing a mean or a scaling factor on all the data before splitting lets the training set see the test set. Compute such quantities on the training set and apply them to the test set.
+- **Splitting randomly when order matters.** A random split of time-ordered data lets the model learn from days on both sides of a test day.
+- **Ignoring class balance.** For classification, a random split can leave a rare class almost absent from the test set. A stratified split keeps the class proportions the same in each set.
+- **Trusting one split of a small dataset.** Look at how much the score changes with the split before drawing conclusions.
 
 ## Check your understanding
 
 <Quiz
   questions={[
   {
-    "question": "You try six models, keep the one with the lowest holdout score and report that score. Why is it too optimistic?",
+    "question": "You try six models, keep the one with the lowest test score and report that score. Why is it too optimistic?",
+    "chapter": "Pitfalls",
     "answers": [
       {
-        "text": "The holdout set is too small.",
-        "feedback": "Not quite. Size matters for how precise the estimate is, but this is not the problem here."
+        "text": "The test set is too small.",
+        "feedback": "Not quite. Size affects how precise the estimate is, but it is not the problem here."
       },
       {
-        "text": "The holdout set was used to choose the model, so it no longer tests unseen data.",
-        "feedback": "Correct. Once the holdout set has guided the choice, its score is biased. Choose with a validation set and report the test set once."
+        "text": "The test set was used to choose the model, so it no longer tests unseen data.",
+        "correct": true,
+        "feedback": "Correct. Picking the best of several noisy scores favours lucky ones. Choose with a validation set and report the test set once."
       },
       {
-        "text": "Holdout scores are always too high.",
-        "feedback": "Not quite. Holdout scores are not systematically high; the issue is that the holdout set was used for selection."
+        "text": "Test scores are always too high.",
+        "feedback": "Not quite. A test score is not systematically high. The problem is that the test set was used for selection."
       }
     ]
   },
   {
-    "question": "Why does the three-way split add a validation set?",
+    "question": "Why does the three-way variant add a validation set?",
+    "chapter": "How it works",
     "answers": [
+      {
+        "text": "To choose between models or settings while the test set stays unseen.",
+        "correct": true,
+        "feedback": "Correct. The validation set guides the choice, and the test set is kept back for one final score."
+      },
       {
         "text": "To give the model more training data.",
-        "feedback": "Not quite. The validation set takes data away from training, it does not add to it."
+        "feedback": "Not quite. The validation set takes data away from training. It does not add to it."
       },
       {
-        "text": "To choose the model complexity while the test set stays unseen.",
-        "feedback": "Correct. The validation set guides the choice of degree, and the test set is kept back for one final score."
-      },
-      {
-        "text": "To replace the test set entirely.",
-        "feedback": "Not quite. The test set is still needed; the validation set sits alongside it."
+        "text": "To replace the test set.",
+        "feedback": "Not quite. The test set is still needed. The validation set sits alongside it."
       }
     ]
   },
   {
-    "question": "What does changing the seed change in the holdout method?",
+    "question": "The same model and the same data are split twice with different seeds. What changes?",
+    "chapter": "Assumptions and limits",
     "answers": [
       {
-        "text": "The underlying data points, so the outcomes shift.",
-        "feedback": "Not quite. The seed does not change the data; the dataset is fixed."
+        "text": "The data points, so the outcomes shift.",
+        "feedback": "Not quite. The data is fixed. The seed only decides how it is divided."
       },
       {
-        "text": "Which examples land in the holdout set, so the score moves.",
+        "text": "The noise in the outcomes.",
+        "feedback": "Not quite. The noise is part of the fixed data, and the seed does not change it."
+      },
+      {
+        "text": "Which examples are held out, so the test score changes.",
+        "correct": true,
         "feedback": "Correct. A different seed gives a different split, so the same model gets a different holdout score."
+      }
+    ]
+  },
+  {
+    "question": "A house-price model is tested on four houses, with gaps 0.5, −1.0, 0.0 and 1.5 (units of €100 000). What is the mean squared error?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "3.5",
+        "feedback": "Not quite. 3.5 is the sum of the squared gaps. The mean divides it by the number of examples, 4."
       },
       {
-        "text": "The noise level of the outcomes.",
-        "feedback": "Not quite. The noise is part of the fixed dataset and the seed does not change it."
+        "text": "0.875",
+        "correct": true,
+        "feedback": "Correct. The squared gaps are 0.25, 1, 0 and 2.25. They sum to 3.5, and 3.5 / 4 = 0.875."
+      },
+      {
+        "text": "0.25",
+        "feedback": "Not quite. 0.25 is the average of the gaps without squaring. Positive and negative gaps cancel there, so it hides the errors."
+      }
+    ]
+  },
+  {
+    "question": "A test set of 100 examples gives a standard error of 0.2 for the holdout estimate. How large must the test set be for the standard error to be 0.1?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "200 examples.",
+        "feedback": "Not quite. The standard error shrinks with the square root of the size, so doubling gives about 0.14, not 0.1."
+      },
+      {
+        "text": "150 examples.",
+        "feedback": "Not quite. The standard error falls with the square root of the size, so 150 gives about 0.16."
+      },
+      {
+        "text": "400 examples.",
+        "correct": true,
+        "feedback": "Correct. The standard error is σ / √m, so halving it needs four times as many test examples."
+      }
+    ]
+  },
+  {
+    "question": "Three years of daily sales are split at random into 80% training and 20% test days. Why can the test score be misleadingly good?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "Test days lie between training days, so the model has seen the days around them. Splitting by time avoids this.",
+        "correct": true,
+        "feedback": "Correct. With time-ordered data the model should be tested on a period after the one it was trained on, as it will be used in practice."
+      },
+      {
+        "text": "A random split always gives a high score.",
+        "feedback": "Not quite. A random split is fine for data without time order. The problem is specific to time-ordered data."
+      },
+      {
+        "text": "Twenty percent is too little data to test on.",
+        "feedback": "Not quite. Three years of daily data gives hundreds of test days. The problem is the leak from neighbouring days."
       }
     ]
   }
 ]}
 />
 
-## Related
-- Hub: [[Home]]
-
 ## References
-- [scikit-learn: Cross-validation and model selection](https://scikit-learn.org/stable/model_selection.html)
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 5, section 5.1: Cross-validation, the validation set approach.
+- Hastie, Tibshirani, Friedman. [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/), section 7.2: Bias, variance and model complexity, which describes the training, validation and test split.
+- scikit-learn documentation: [Cross-validation: evaluating estimator performance](https://scikit-learn.org/stable/modules/cross_validation.html).
+- scikit-learn documentation: [train_test_split](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html).

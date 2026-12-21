@@ -1,0 +1,282 @@
+---
+title: Central tendency
+description: >-
+  Central tendency is the typical or central value of a set of numbers, and the
+  mean, the median and the mode are the three standard ways to measure it. The
+  mean uses every value, the median is the middle value, and the mode is the
+  most frequent one. They agree for evenly spread data and disagree when a few
+  extreme values pull the mean away, so a single number says little without
+  knowing how the data is spread.
+type: concept
+category: Descriptive statistics
+status: draft
+prerequisites: []
+tags:
+  - statistics
+  - mean
+  - median
+  - mode
+aliases:
+  - Mean
+  - Median
+  - Mode
+  - Average
+---
+import Quiz from "../../../../components/Quiz.astro"
+import CentralTendency from "../../../../components/viz/CentralTendency.astro"
+
+## Key takeaways
+
+- The **mean** adds all values and divides by how many there are. The **median** is the middle value after sorting. The **mode** is the value that occurs most often.
+- For symmetric data the three are close. For skewed data or data with extreme values they differ, and the mean moves toward the extremes.
+- The median ignores how far the extreme values are. This makes it a better description of a typical case when a few values are unusually large or small.
+- The mean is the value that makes the sum of squared gaps smallest, and the median makes the sum of absolute gaps smallest. This links them to the [[Loss functions|loss functions]] used in machine learning.
+- A central value alone is not enough. Report it together with the spread, see [[Variance and standard deviation]].
+
+## Intuition
+
+Someone who changes jobs and asks "how long is the commute here?" wants one number that stands for a normal day. Suppose the last seven commutes took, in minutes, 20, 22, 24, 25, 25, 26 and 68. The last one was a day with a road closure.
+
+There are three reasonable answers. Pour all the times together and share them out equally, and every day takes 30 minutes: the mean. Line the days up from fastest to slowest and take the one in the middle, and the answer is 25 minutes: the median. Count which time happened most often, and it is 25 minutes again: the mode.
+
+The mean of 30 minutes is longer than six of the seven days, because the road closure pulls it up. The median and the mode describe a normal day better. Which measure is right depends on the question: for the total time spent commuting in a year the mean is the right one, and for what to expect tomorrow the median is better.
+
+The visualization in [Explore](#explore) lets you stretch the slowest day and watch what each measure does.
+
+## Definition and notation
+
+Let the data be $n$ numbers $x_1, x_2, \dots, x_n$.
+
+| Measure | Definition |
+|---|---|
+| Mean $\bar{x}$ | The sum of the values divided by $n$ |
+| Median $\tilde{x}$ | The middle value of the sorted data. For an even $n$, the mean of the two middle values |
+| Mode | The value that occurs most often. There can be several, or none |
+
+In symbols, the mean is
+
+$$
+\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+$$
+
+It is read "x bar". For a whole population, as opposed to a sample, the mean is written $\mu$ and has the same formula.
+
+## How it works
+
+1. **Mean.** Add up all the values and divide by their number.
+2. **Median.** Sort the values from smallest to largest. If $n$ is odd, take the value at position $(n+1)/2$. If $n$ is even, take the mean of the values at positions $n/2$ and $n/2 + 1$.
+3. **Mode.** Count how often each value occurs and take the one with the highest count. If every value occurs once, there is no mode.
+
+### Example
+
+The seven commute times are 20, 22, 24, 25, 25, 26 and 68 minutes.
+
+- Mean: $\dfrac{20 + 22 + 24 + 25 + 25 + 26 + 68}{7} = \dfrac{210}{7} = 30$.
+- Median: the data is already sorted and $n = 7$, so the middle value is the fourth: 25.
+- Mode: 25 occurs twice and every other value once, so the mode is 25.
+
+Without the road-closure day there are six values. The mean is $142 / 6 \approx 23.67$, and the median is the mean of the third and fourth values, $(24 + 25) / 2 = 24.5$. The single extreme day moved the mean by more than 6 minutes and the median by half a minute.
+
+```python
+import statistics
+
+commutes = [20, 22, 24, 25, 25, 26, 68]  # minutes
+print(statistics.mean(commutes))    # 30
+print(statistics.median(commutes))  # 25
+print(statistics.mode(commutes))    # 25
+```
+
+## Derivation
+
+<details>
+<summary>Show why the mean is the value with the smallest sum of squared gaps</summary>
+
+Pick a value $c$ to stand for the whole data set, and measure how far the data is from it by the sum of squared gaps $S(c) = \sum_i (x_i - c)^2$. Write each gap as $x_i - c = (x_i - \bar{x}) + (\bar{x} - c)$ and expand the square:
+
+$$
+S(c) = \sum_i (x_i - \bar{x})^2 + 2(\bar{x} - c) \sum_i (x_i - \bar{x}) + n(\bar{x} - c)^2
+$$
+
+The gaps from the mean sum to zero, $\sum_i (x_i - \bar{x}) = 0$, so the middle term vanishes:
+
+$$
+S(c) = \sum_i (x_i - \bar{x})^2 + n(\bar{x} - c)^2
+$$
+
+The first term does not depend on $c$ and the second is never negative, so $S(c)$ is smallest when $c = \bar{x}$. For the commute data, $S(25) = 1885$ and $S(30) = 1710$, and the difference is $n(\bar{x} - c)^2 = 7 \times 5^2 = 175$.
+
+The median plays the same role for the sum of absolute gaps $\sum_i \lvert x_i - c \rvert$. The argument is given in [[Loss functions]].
+
+</details>
+
+## Assumptions and limits
+
+- **The mean needs numbers that can be added.** It is meaningful for measurements such as time, price or weight, not for categories.
+- **The mean is sensitive to extreme values.** One road-closure day moved the mean from about 24 to 30 minutes. The median moves much less.
+- **Skew separates the measures.** In data with a long tail to the right, such as incomes or house prices, the mean lies above the median. In the other direction, the mean lies below it.
+- **The median ignores the size of the extremes.** If the largest value doubles, the median does not change. This is useful when extremes are errors and misleading when they are real and matter, such as a total.
+- **The mode suits categories and counts.** It is the only one of the three that works for categories, such as the most common coffee order. For measurements that rarely repeat exactly, it is not useful.
+- **No single value describes spread.** Two data sets can share the same mean and look very different.
+
+## Pitfalls
+
+- **Averaging averages.** A shop with 10 customers has an average spend of 20 euros, and a shop with 30 customers has an average of 10 euros. The average of the two averages is 15, but the overall average is $(10 \times 20 + 30 \times 10) / 40 = 12.5$. The groups must be weighted by their size.
+- **Reporting the mean of skewed data as "typical".** An average salary of 5 000 can be produced by a few very high salaries while most people earn much less. Report the median as well.
+- **Computing the median of an even count wrongly.** There is no middle value, so take the mean of the two middle ones. Choosing either one gives a slightly different answer.
+- **Using a measure without looking at the data.** A plot shows at once whether extreme values or several peaks make a single central value misleading.
+
+## Explore
+
+<CentralTendency />
+
+Things to try:
+
+1. Leave the slowest day at 68. The mean is 30, the median is 25 and the mode is 25.
+2. Drag the slowest day up to 120. The mean climbs to about 37 and the median stays at 25.
+3. Drag it down to 25. The mean falls to about 24, and the mean, the median and the mode lie close together.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "What is the median of 3, 9, 4, 7 and 5?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "7, the middle number as written.",
+        "feedback": "Not quite. The values must be sorted first: 3, 4, 5, 7, 9. The middle of the sorted list is 5."
+      },
+      {
+        "text": "5.6",
+        "feedback": "Not quite. 5.6 is the mean, 28 divided by 5. The median is the middle value of the sorted data."
+      },
+      {
+        "text": "5",
+        "correct": true,
+        "feedback": "Correct. Sorted, the values are 3, 4, 5, 7, 9, and the third of five is 5."
+      }
+    ]
+  },
+  {
+    "question": "The six ordinary commute times are 20, 22, 24, 25, 25 and 26 minutes. What is their median?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "24.5 minutes",
+        "correct": true,
+        "feedback": "Correct. With six values the median is the mean of the third and fourth: (24 + 25) / 2 = 24.5."
+      },
+      {
+        "text": "24 minutes",
+        "feedback": "Not quite. This is the third value only. With an even count the median is the mean of the two middle values."
+      },
+      {
+        "text": "23.67 minutes",
+        "feedback": "Not quite. This is the mean, 142 / 6. The median is the middle of the sorted values."
+      }
+    ]
+  },
+  {
+    "question": "In the visualization, the slowest day grows from 68 to 120 minutes. What happens to the mean and the median?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "Both rise by the same amount.",
+        "feedback": "Not quite. The median depends on the order of the values, not on how large the largest one is."
+      },
+      {
+        "text": "The mean rises to about 37 and the median stays at 25.",
+        "correct": true,
+        "feedback": "Correct. The mean uses the size of every value, so it follows the extreme day. The median still sits at the fourth value."
+      },
+      {
+        "text": "Both stay the same, because only one day changed.",
+        "feedback": "Not quite. The mean changes with every value: the sum grows by 52, so the mean rises by 52 / 7."
+      }
+    ]
+  },
+  {
+    "question": "Shop A has 10 customers with an average spend of 20 euros, and shop B has 30 customers with an average of 10 euros. Someone says the overall average is 15 euros. What is wrong?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "The groups differ in size, so the averages must be weighted. The overall average is 12.5 euros.",
+        "correct": true,
+        "feedback": "Correct. The total is 10 × 20 + 30 × 10 = 500 euros for 40 customers, which is 12.5 euros each."
+      },
+      {
+        "text": "Nothing. The average of two averages is always correct.",
+        "feedback": "Not quite. That holds only when the groups have the same size."
+      },
+      {
+        "text": "The overall average should be the median of 20 and 10, which is 15.",
+        "feedback": "Not quite. The median of two numbers is also 15, and it ignores that shop B has three times as many customers."
+      }
+    ]
+  },
+  {
+    "question": "A city has a few very expensive mansions among many ordinary houses. Which measure best describes the price of a typical house?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "The mean, because it uses every price.",
+        "feedback": "Not quite. The mansions pull the mean up, so it lies above what most houses cost."
+      },
+      {
+        "text": "The median, because a few extreme prices hardly move it.",
+        "correct": true,
+        "feedback": "Correct. Half of the houses cost less than the median and half more, whatever the mansions cost."
+      },
+      {
+        "text": "The mode, because every house has a different price.",
+        "feedback": "Not quite. When almost every price is different, there is no useful mode."
+      }
+    ]
+  },
+  {
+    "question": "For which value of c is the sum of squared gaps from the data smallest?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "The median.",
+        "feedback": "Not quite. The median minimises the sum of absolute gaps. The sum of squared gaps has the mean as its minimum."
+      },
+      {
+        "text": "The mode.",
+        "feedback": "Not quite. The mode does not minimise either sum. It is just the most frequent value."
+      },
+      {
+        "text": "The mean.",
+        "correct": true,
+        "feedback": "Correct. S(c) equals the sum of squared gaps from the mean plus n times (mean − c) squared, which is smallest at c equal to the mean."
+      }
+    ]
+  },
+  {
+    "question": "A café records the favourite drink of every customer: espresso, latte, tea and so on. Which measure of central tendency can be used?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "The mode, the most frequent drink.",
+        "correct": true,
+        "feedback": "Correct. Categories cannot be added or sorted by size, but they can be counted."
+      },
+      {
+        "text": "The mean, by averaging the drinks.",
+        "feedback": "Not quite. Drinks are not numbers, so they cannot be added and divided."
+      },
+      {
+        "text": "The median, by sorting the drinks by size.",
+        "feedback": "Not quite. The drinks have no natural order by size to sort by."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: Measures of the center of the data](https://openstax.org/books/introductory-statistics-2e/pages/2-5-measures-of-the-center-of-the-data).
+- Python documentation: [statistics module](https://docs.python.org/3/library/statistics.html).
+- Wikipedia: [Average](https://en.wikipedia.org/wiki/Average).

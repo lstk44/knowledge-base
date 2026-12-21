@@ -1,14 +1,17 @@
 ---
 title: Decision trees
 description: >-
-  A decision tree predicts by asking a series of yes-or-no questions about the
-  inputs, such as "is x1 above 5?". Each question splits the data into two
-  groups, and each end point (leaf) gives a prediction. The tree is grown
-  greedily, one split at a time, choosing the split that makes the groups
-  purest.
+  A decision tree is a supervised learning method that predicts by asking a
+  series of yes-or-no questions about the inputs, such as "is the humidity
+  above 50 %?", each question splitting the data in two until an end point, a
+  leaf, gives the prediction. It is easy to
+  read as a set of rules and needs no scaling of the inputs, but a tree grown
+  without limits memorises its training data and does worse on new data. This
+  note covers classification trees grown greedily with the Gini impurity.
 type: concept
 category: Supervised learning
 status: draft
+prerequisites: []
 tags:
   - decision-trees
   - supervised-learning
@@ -19,121 +22,266 @@ aliases:
 ---
 import Quiz from "../../../../components/Quiz.astro"
 import DecisionTree from "../../../../components/viz/DecisionTree.astro"
+import TreeDiagram from "../../../../components/viz/TreeDiagram.astro"
 
-## How It Works
-- **Mechanism**:
-	1. Start with all training examples in one node.
-	2. For each feature, try thresholds between neighbouring values and score each split by the weighted impurity of the two children.
-	3. Keep the split with the lowest weighted impurity, and divide the examples into a left and a right child.
-	4. Repeat on each child until a stopping rule applies, such as a maximum depth, a minimum number of examples, or a pure node.
-	5. Predict with the majority class of the leaf an input lands in.
-- **Impurity**: how mixed the classes are in a node. A pure node has impurity 0.
-- **Key assumptions**:
-	- The boundaries between classes can be approximated by axis-aligned splits.
-	- The training examples are representative of the data the tree will meet.
+## Key takeaways
 
-### Try it
+- A tree is a chain of yes-or-no questions on single inputs, such as "is the cloud cover above 58 %?". Each leaf predicts the most common class among the training examples that reach it, for example "bring an umbrella".
+- The tree is grown greedily. At each node it tries every question and keeps the one that makes the two groups purest, measured by the Gini impurity.
+- The Gini impurity is 0 for a node with a single class and 0.5 for an even mix of two classes.
+- Without a limit on depth the tree keeps splitting until every leaf is pure. The training accuracy reaches 100%, but the tree fits noise and generalises worse.
+- Trees need no scaling of the inputs, and they can be read as rules. They are unstable: a small change in the data can change the whole tree.
 
-<DecisionTree />
+## Intuition
 
-## Mathematical Foundation
-For a node with class proportions $p_k$, the Gini impurity is
+Think of the morning decision: should you bring an umbrella today? You glance at the sky. If it is dry and the air feels dry, you leave the umbrella at home. If it is humid, you ask a second question: is the sky covered in cloud? Only if it is, you take the umbrella. Two yes-or-no questions settle the matter, and a good question, one that separates rainy days from dry days, settles it faster than a poor one.
+
+A decision tree learns such questions from past days, in the setting described in [[Supervised learning]]. Each past day has measurements, here cloud cover and humidity, and a known outcome: an umbrella was needed or not. The tree learns which questions about the measurements separate the two outcomes best. Each question is a flowchart box with two exits, yes and no. A new day enters at the top, follows its answers down, and takes the prediction of the leaf where it ends.
+
+The figure in [How it works](#how-it-works) shows a small tree for this question, and the visualization under [Explore](#explore) shows the regions of cloud cover and humidity that its questions cut out.
+
+## Definition and notation
+
+A **node** holds a group of training examples, here days. The **root** holds all of them. An **internal node** has a question, called a **split**, made of a feature $j$ and a threshold $t$. In the umbrella example the features are cloud cover and humidity, and a split is a question such as "humidity at most 50 %?". In symbols:
+
+$$
+x_j \le t \; ?
+$$
+
+Examples that answer yes go to the left child, the others to the right child. A **leaf** has no question and predicts the most common class in its group. The **depth** of the tree is the largest number of questions on the way from the root to a leaf.
+
+The **Gini impurity** of a node measures how mixed its classes are. If $p_k$ is the share of class $k$ in the node,
 
 $$
 G = 1 - \sum_{k} p_k^2
 $$
 
-For a split that sends $n_L$ examples left and $n_R$ right out of $n$, the weighted impurity is
+For two classes, $G = 0$ when the node holds one class only, and $G = 0.5$ when the classes are split evenly. A split sends $n_L$ of the node's $n$ examples to the left and $n_R$ to the right. Its **weighted impurity** is
 
 $$
-\frac{n_L}{n} G_L + \frac{n_R}{n} G_R
+G_{\text{split}} = \frac{n_L}{n}\, G_L + \frac{n_R}{n}\, G_R
 $$
 
-The greedy step picks the split that makes this value smallest.
+and the tree chooses the feature and threshold with the lowest $G_{\text{split}}$.
 
-## Implementation Example
+## How it works
+
+1. Start with all training examples in the root.
+2. For every feature, and for every threshold halfway between two neighbouring values, compute the weighted impurity of the split.
+3. Take the split with the lowest weighted impurity and divide the examples.
+4. Repeat steps 2 and 3 in each child.
+5. Stop a branch when its node is pure, when it has fewer than two examples, or when the depth limit is reached. The node becomes a leaf that predicts its most common class.
+
+### Example
+
+A node holds 10 days: 6 on which an umbrella was needed and 4 on which it was not. Its impurity is
+
+$$
+G = 1 - 0.6^2 - 0.4^2 = 0.48
+$$
+
+The question "is the cloud cover at most 58 %?" sends 5 days to the left, 4 without umbrella and 1 with, and 5 umbrella days to the right. Then
+
+$$
+G_L = 1 - 0.8^2 - 0.2^2 = 0.32, \qquad G_R = 1 - 1^2 = 0, \qquad G_{\text{split}} = \tfrac{5}{10}\cdot 0.32 + \tfrac{5}{10}\cdot 0 = 0.16
+$$
+
+The impurity falls from 0.48 to 0.16, a reduction of 0.32. This node is the right child of the root in the tree below, which is grown from the days in [Explore](#explore).
+
+<TreeDiagram />
+
+For one input, take six days with cloud cover $10, 20, 30, 60, 70, 80$ % and umbrella needed $0, 0, 0, 1, 1, 1$. The root has $G = 0.5$. The threshold $45$ % gives two pure groups, so $G_{\text{split}} = 0$. The threshold $25$ % gives $\{10, 20\}$ with $G = 0$ and $\{30, 60, 70, 80\}$ with $G = 1 - 0.25^2 - 0.75^2 = 0.375$, so $G_{\text{split}} = \tfrac{4}{6} \cdot 0.375 = 0.25$. The tree picks $45$ %.
+
 ```python
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, export_text
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0)
-
-tree = DecisionTreeClassifier(max_depth=3, min_samples_leaf=5, random_state=0)
-tree.fit(X_train, y_train)
-print(tree.score(X_train, y_train), tree.score(X_test, y_test))
+# X holds cloud cover and humidity per day, y is 1 if an umbrella was needed
+tree = DecisionTreeClassifier(max_depth=2, random_state=0).fit(X_train, y_train)
+print(export_text(tree, feature_names=["cloud_cover", "humidity"]))
+print(tree.score(X_test, y_test))
 ```
 
-## When to Use and When to Avoid
-- **Use when**:
-	- You need a model whose predictions can be explained as a short list of rules.
-	- The data has mixed feature types or interactions that are awkward for a linear model.
-- **Avoid when**:
-	- The tree grows deep without limits. It then memorises the training examples and does worse on new data. Limit `max_depth` or `min_samples_leaf`, and check the score on a [[Holdout method]] split.
-	- Small changes in the data change the first splits a lot. Ensemble methods can reduce this instability; there is no note on them yet.
-	- The true boundary is a slanted line. Many small steps are then needed, and a [[Linear regression]]-style model may describe it better.
+## Derivation
+
+<details>
+<summary>Show what the Gini impurity measures and why an unlimited tree always ends in pure leaves</summary>
+
+**Meaning.** Draw two examples from a node at random, with replacement. The probability that both have class $k$ is $p_k^2$, so the probability that they have the same class is $\sum_k p_k^2$. The Gini impurity is the probability that they differ:
+
+$$
+G = 1 - \sum_k p_k^2
+$$
+
+For two classes with $p_1 = p$ and $p_0 = 1 - p$ this equals $2p(1-p)$, which is 0 at $p = 0$ and $p = 1$ and largest at $p = \tfrac{1}{2}$, where it is 0.5.
+
+**A split never raises the weighted impurity.** For two classes write $G(p) = 2p(1-p)$. This function is concave. A node with class-1 share $p$ is the weighted average of its two children, whose shares are $p_L$ and $p_R$:
+
+$$
+p = \tfrac{n_L}{n}\, p_L + \tfrac{n_R}{n}\, p_R
+$$
+
+For a concave function, the value at an average is at least the average of the values (Jensen's inequality), so
+
+$$
+G(p) \ge \tfrac{n_L}{n}\, G(p_L) + \tfrac{n_R}{n}\, G(p_R) = G_{\text{split}}
+$$
+
+The inequality is strict unless both children have the same share as the parent.
+
+**Consequence.** Every split can only help the training data, and a node with at least two different examples can always be split between two different values. Without a limit, the tree therefore splits until every leaf is pure and reaches 100% training accuracy, even when the last splits only separate noise.
+
+</details>
+
+## Assumptions and limits
+
+- **Splits are axis-aligned.** Each question looks at one input, such as humidity alone. A boundary that runs diagonally, for example "cloud cover plus humidity above 120", needs a staircase of many splits.
+- **Growth is greedy.** Each split is the best one for the current node, not for the whole tree. When the classes only separate through a combination of inputs, as in the XOR pattern, no single first question looks useful and the tree may choose poorly.
+- **The tree is unstable.** Moving or removing a few training examples can change the root split and so everything below it.
+- **Inputs need no scaling.** A question compares one input with a threshold, so only the order of the values matters.
+- **Predictions are piecewise constant.** Every day in a region gets the same prediction. A day with 99 % humidity gets the same answer as one with 51 %, and the model never extrapolates beyond what it saw.
+- **This note covers classification.** Trees for numeric outcomes use the same idea with a different impurity.
+
+## Pitfalls
+
+- **Growing the tree without limits.** The tree memorises noise. Limit the depth or the minimum leaf size, and check the choice on data the tree has not seen, as in the [[Holdout method]].
+- **Reading a threshold as exact.** The threshold "humidity at most 50 %" lies halfway between the driest humid day and the most humid dry day in the training data. Anything inside that gap would split the training days equally well.
+- **Rare classes.** A leaf that predicts the majority class can hide a rare class completely, such as a desert region where rain is rare and the tree always says no umbrella. Look at the class counts in each leaf, not only at the accuracy.
+- **Scoring on the training data only.** A deep tree reaches 100% training accuracy whatever the real quality, so the training score says nothing about new data.
+
+## Explore
+
+<DecisionTree />
+
+Things to try:
+
+- Set the depth to 0. The tree has one leaf and always says no umbrella, which is right for 62.5% of the training days.
+- Raise the depth to 2. Three regions follow the data closely, with 93.8% training accuracy and 100% test accuracy. The umbrella region is the cloudy, humid corner.
+- Raise the depth to 3. The tree isolates the surprise shower inside the dashed ring and reaches 100% training accuracy, but it now wrongly predicts an umbrella for a test day that lies near it. The test accuracy falls to 88.9%.
+- Depth 4 changes nothing, because every leaf is already pure.
 
 ## Check your understanding
 
 <Quiz
   questions={[
   {
-    "question": "What makes one split better than another?",
+    "question": "A node holds 3 days on which an umbrella was needed and 1 day on which it was not. What is its Gini impurity?",
+    "chapter": "Definition and notation",
     "answers": [
       {
-        "text": "It leaves both child groups purer, with lower weighted Gini impurity.",
-        "feedback": "Correct. The tree chooses the split that most reduces the weighted Gini impurity of the two children."
+        "text": "0.375",
+        "correct": true,
+        "feedback": "Correct. G = 1 − 0.75² − 0.25² = 1 − 0.5625 − 0.0625 = 0.375."
       },
       {
-        "text": "It makes the two child groups the same size.",
-        "feedback": "Not quite. Equal child sizes are not the goal; purer children are."
-      },
-      {
-        "text": "It uses several inputs at once.",
-        "feedback": "Not quite. Each split asks a question about one input at a time."
-      }
-    ]
-  },
-  {
-    "question": "A deep tree classifies the training points well but the test points poorly. What is happening?",
-    "answers": [
-      {
-        "text": "Overfitting: the tree has learned the noise in the training points.",
-        "feedback": "Correct. The tree has fitted the noise in the training points, so it does worse on new points."
-      },
-      {
-        "text": "The test points are labelled wrongly.",
-        "feedback": "Not quite. The test points come from the same rule with noise; the tree simply has not learned the rule well enough."
-      },
-      {
-        "text": "Deeper trees always generalise better.",
-        "feedback": "Not quite. Deeper trees can overfit, so a deep tree does not always generalise better."
-      }
-    ]
-  },
-  {
-    "question": "What is the Gini impurity of a node where every example is class 1?",
-    "answers": [
-      {
-        "text": "0",
-        "feedback": "Correct. With p1 = 1, the Gini impurity is 1 − 1² − 0² = 0."
+        "text": "0.25",
+        "feedback": "Not quite. 0.25 is the share of the minority class. The impurity is 1 minus the sum of the squared shares."
       },
       {
         "text": "0.5",
-        "feedback": "Not quite. 0.5 is the impurity of a node split evenly between the two classes."
+        "feedback": "Not quite. 0.5 is the largest possible value, reached only for an even mix of the two classes."
+      }
+    ]
+  },
+  {
+    "question": "How does a decision tree choose each split?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "It tries every feature and threshold and keeps the one with the lowest weighted impurity.",
+        "correct": true,
+        "feedback": "Correct. The choice is greedy: it is the best split for the current node only."
       },
       {
-        "text": "1",
-        "feedback": "Not quite. With two classes the Gini impurity never reaches 1; a pure node has impurity 0."
+        "text": "It picks a feature and threshold at random.",
+        "feedback": "Not quite. A single tree searches for the best split. Random choices appear only in methods that combine many trees."
+      },
+      {
+        "text": "It splits at the middle of the range of one feature.",
+        "feedback": "Not quite. The threshold is chosen from the data to make the groups as pure as possible."
+      }
+    ]
+  },
+  {
+    "question": "Six days have cloud cover 10, 20, 30, 60, 70 and 80 %. An umbrella was needed on the last three only. Which threshold on cloud cover gives the lowest weighted impurity?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "25 %, with weighted impurity 0.25.",
+        "feedback": "Not quite. This split leaves the group of 30, 60, 70 and 80 % mixed, so its weighted impurity is 0.25."
+      },
+      {
+        "text": "45 %, with weighted impurity 0.",
+        "correct": true,
+        "feedback": "Correct. Both groups are pure, one with only dry days and one with only umbrella days, so the weighted impurity is 0."
+      },
+      {
+        "text": "65 %, with weighted impurity 0.25.",
+        "feedback": "Not quite. The group of 10, 20, 30 and 60 % is mixed, so the weighted impurity is 0.25."
+      }
+    ]
+  },
+  {
+    "question": "Why does a tree grown without limits reach 100% training accuracy?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "A split never raises the weighted impurity, so the tree keeps splitting until each leaf is pure.",
+        "correct": true,
+        "feedback": "Correct. The last splits may only separate noise, which is why the training score is not a good measure of quality."
+      },
+      {
+        "text": "Trees are always the most accurate method.",
+        "feedback": "Not quite. The perfect training score comes from memorising the examples, not from a better model."
+      },
+      {
+        "text": "The test data is added to the training data.",
+        "feedback": "Not quite. The tree only sees the training data. It fits it perfectly because nothing stops it from splitting."
+      }
+    ]
+  },
+  {
+    "question": "One input is cloud cover in percent and another is air pressure in pascals, a number around 100 000. Does the tree need them scaled to the same range?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "No. Each question compares one input with a threshold, so only the order of values matters.",
+        "correct": true,
+        "feedback": "Correct. Scaling changes the thresholds but not which examples go to which side."
+      },
+      {
+        "text": "Yes. Otherwise the larger numbers dominate the splits.",
+        "feedback": "Not quite. That happens for methods that combine inputs in a distance or a sum. A tree looks at one input at a time."
+      },
+      {
+        "text": "Yes, but only for the root split.",
+        "feedback": "Not quite. No split depends on the scale of the inputs."
+      }
+    ]
+  },
+  {
+    "question": "In the visualization, depth 3 gives 100% training accuracy but a lower test accuracy than depth 2. What does this show?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "The extra split fits the surprise shower on a clear day, which does not hold on new days.",
+        "correct": true,
+        "feedback": "Correct. This is overfitting: a better training score without a better score on unseen data."
+      },
+      {
+        "text": "The test set is wrong.",
+        "feedback": "Not quite. The test days are labelled correctly. The tree adapted to a noisy training day."
+      },
+      {
+        "text": "A deeper tree is always worse.",
+        "feedback": "Not quite. Going from depth 1 to depth 2 improves both scores. Depth helps until the tree starts fitting noise."
       }
     ]
   }
 ]}
 />
 
-## Related
-- Hub: [[Home]]
-- Evaluate the tree on unseen data: [[Holdout method]]
-- Compare with a linear model: [[Linear regression]]
-
 ## References
-- [scikit-learn: Decision trees](https://scikit-learn.org/stable/modules/tree.html)
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 8, section 8.1: The basics of decision trees.
+- Hastie, Tibshirani, Friedman. [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/), section 9.2: Tree-based methods.
+- scikit-learn documentation: [Decision Trees](https://scikit-learn.org/stable/modules/tree.html).

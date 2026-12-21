@@ -1,0 +1,128 @@
+---
+import "./viz.css"
+---
+<loss-functions class="viz not-content">
+  <p class="description">What it shows: the top left chart prices a gap of any size under three loss functions. The top right chart places a predicted price c among seven house prices, in units of €100 000, and reports the squared and absolute error at c. The Add outlier button adds a mansion. The mean minimises the squared error and the median minimises the absolute error. Curves are cut off at the top of the chart; the numbers below it are exact.</p>
+  <p class="legend" aria-hidden="true">
+    <span><svg viewBox="0 0 28 8"><line class="main-line" x1="0" y1="4" x2="28" y2="4"/></svg> squared</span>
+    <span><svg viewBox="0 0 28 8"><line class="ref-line" x1="0" y1="4" x2="28" y2="4"/></svg> absolute</span>
+    <span><svg viewBox="0 0 28 8"><line x1="0" y1="4" x2="28" y2="4" style="stroke:var(--ink);stroke-width:2"/></svg> Huber (δ = 1)</span>
+  </p>
+  <div class="plots"><div data-curves></div><div data-values></div></div>
+  <div class="controls">
+    <label>Gap r <input data-gap type="range" min="-4" max="4" step="0.1" value="2" /> <b data-gap-out></b></label>
+  </div>
+  <dl data-cost></dl>
+  <div class="controls">
+    <label>Predicted price c <input data-c type="range" min="0" max="32" step="0.05" value="4" /> <b data-c-out></b></label>
+    <button data-mean>Set c to the mean</button>
+    <button data-median>Set c to the median</button>
+    <button data-outlier aria-pressed="false">Add outlier</button>
+  </div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</loss-functions>
+
+<style>
+  .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 0.75rem; }
+  .legend svg { display: inline-block; width: 28px; height: 8px; margin: 0; background: none; vertical-align: middle; }
+</style>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  const BASE = [1, 2, 3, 4, 5, 6, 7]
+  const OUTLIER = 30
+  const DELTA = 1
+
+  const squared = (r: number) => r * r
+  const absolute = (r: number) => Math.abs(r)
+  const huber = (r: number) => (Math.abs(r) <= DELTA ? 0.5 * r * r : DELTA * (Math.abs(r) - 0.5 * DELTA))
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+  const median = (v: number[]) => {
+    const s = [...v].sort((a, b) => a - b)
+    const m = s.length >> 1
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+  }
+  const averageLoss = (v: number[], c: number, loss: (r: number) => number) => mean(v.map((y) => loss(y - c)))
+
+  class LossFunctions extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const gap = $<HTMLInputElement>("[data-gap]")
+      const c = $<HTMLInputElement>("[data-c]")
+      const outlier = $<HTMLButtonElement>("[data-outlier]")
+      const curves = frame({ w: 420, h: 300, x: [-4, 4], y: [0, 8], xLabel: "gap r = observed minus predicted", yLabel: "cost of the gap" })
+      const line = frame({ w: 420, h: 300, x: [0, 32], y: [0, 1], xLabel: "house price (100 000 €)", yLabel: "" })
+      const gaps = Array.from({ length: 81 }, (_, i) => -4 + i * 0.1)
+      const curve = (loss: (r: number) => number) => gaps.map((r) => `${curves.sx(r)},${curves.sy(loss(r))}`).join(" ")
+
+      const draw = () => {
+        const withOutlier = outlier.getAttribute("aria-pressed") === "true"
+        const values = withOutlier ? [...BASE, OUTLIER] : BASE
+        const g = Number(gap.value)
+        const pred = Number(c.value)
+        const m = mean(values)
+        const md = median(values)
+
+        const marker = (loss: (r: number) => number, cls: string) =>
+          `<circle class="${cls}" cx="${curves.sx(g)}" cy="${curves.sy(loss(g))}" r="5.5"/>`
+        $("[data-curves]").innerHTML = curves.svg(
+          "Cost of a gap for squared, absolute and Huber loss",
+          `<polyline class="main-line" points="${curve(squared)}"/>` +
+            `<polyline class="ref-line" points="${curve(absolute)}"/>` +
+            `<polyline style="fill:none;stroke:var(--ink);stroke-width:2" points="${curve(huber)}"/>` +
+            marker(squared, "hl") + marker(absolute, "hollow") + marker(huber, "dot"),
+        )
+
+        const dots = values
+          .map((v) => `<circle class="${withOutlier && v === OUTLIER ? "hl" : "dot"}" cx="${line.sx(v)}" cy="${line.sy(0.5)}" r="6"/>`)
+          .join("")
+        $("[data-values]").innerHTML = line.svg(
+          "House prices on a number line with the predicted price c, the mean and the median",
+          dots +
+            `<line class="main-line" x1="${line.sx(pred)}" y1="${line.sy(0.04)}" x2="${line.sx(pred)}" y2="${line.sy(0.96)}"/>` +
+            `<line class="ref-line" x1="${line.sx(m)}" y1="${line.sy(0.58)}" x2="${line.sx(m)}" y2="${line.sy(0.8)}"/>` +
+            `<line class="ref-line" x1="${line.sx(md)}" y1="${line.sy(0.42)}" x2="${line.sx(md)}" y2="${line.sy(0.2)}"/>`,
+          `<text x="${line.sx(m)}" y="${line.sy(0.86)}" text-anchor="middle">mean</text>` +
+            `<text x="${line.sx(md)}" y="${line.sy(0.12)}" text-anchor="middle">median</text>` +
+            `<text x="${line.sx(pred) + 6}" y="${line.sy(0.97)}">c</text>`,
+        )
+
+        $("[data-gap-out]").textContent = g.toFixed(1)
+        $("[data-c-out]").textContent = pred.toFixed(2)
+        $("[data-cost]").innerHTML = readout([
+          ["Squared error r²", squared(g).toFixed(2)],
+          ["Absolute error |r|", absolute(g).toFixed(2)],
+          ["Huber loss (δ = 1)", huber(g).toFixed(2)],
+        ])
+        $("[data-readout]").innerHTML = readout([
+          ["Mean squared error at c", averageLoss(values, pred, squared).toFixed(2)],
+          ["Mean absolute error at c", averageLoss(values, pred, absolute).toFixed(2)],
+          ["Mean price", m.toFixed(2)],
+          ["Median price", md.toFixed(2)],
+        ])
+        $("[data-note]").textContent = withOutlier
+          ? `The mansion moved the mean from ${mean(BASE).toFixed(2)} to ${m.toFixed(2)}, but the median only from ${median(BASE).toFixed(2)} to ${md.toFixed(2)}.`
+          : "Move c and watch both errors. Then add the mansion and set c to the mean, then to the median."
+      }
+
+      gap.addEventListener("input", draw)
+      c.addEventListener("input", draw)
+      $("[data-mean]").addEventListener("click", () => {
+        c.value = String(mean(outlier.getAttribute("aria-pressed") === "true" ? [...BASE, OUTLIER] : BASE))
+        draw()
+      })
+      $("[data-median]").addEventListener("click", () => {
+        c.value = String(median(outlier.getAttribute("aria-pressed") === "true" ? [...BASE, OUTLIER] : BASE))
+        draw()
+      })
+      outlier.addEventListener("click", () => {
+        outlier.setAttribute("aria-pressed", String(outlier.getAttribute("aria-pressed") !== "true"))
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("loss-functions", LossFunctions)
+</script>

@@ -1,0 +1,298 @@
+---
+title: Gradient descent
+description: >-
+  Gradient descent is an iterative method that finds model parameters making a
+  loss small, by repeatedly stepping in the direction in which the loss falls
+  fastest. It fits models that have no closed-form solution, such as neural
+  networks, and this note covers the version that uses all the data at every
+  step. The step size, called the learning rate, must be chosen with care: too
+  large and the steps overshoot, too small and training is slow.
+type: concept
+category: Loss and optimization
+status: draft
+prerequisites: []
+tags:
+  - optimisation
+  - gradient-descent
+aliases:
+  - Batch gradient descent
+---
+import Quiz from "../../../../components/Quiz.astro"
+import GradientDescent from "../../../../components/viz/GradientDescent.astro"
+
+## Key takeaways
+
+- Gradient descent updates the parameters $\theta$ by a small step against the gradient of the loss: $\theta \leftarrow \theta - \eta \, \nabla J(\theta)$. The gradient points in the direction in which the loss rises fastest, so the opposite direction lowers it.
+- The learning rate $\eta$ sets the step size. If it is too small, progress is slow. If it is too large, the steps overshoot and the loss grows.
+- It needs only the gradient, not a formula for the answer, so it works for models with many parameters and no closed-form solution.
+- For a convex loss, such as squared error for a linear model, it approaches the lowest possible loss. For other losses it can stop in a local minimum.
+- Inputs on very different scales make progress slow, so scale them first.
+
+## Intuition
+
+A hiker is on a foggy hillside and wants to reach the bottom of the valley. The valley is out of sight, but the hiker can feel which way the ground slopes under their feet. A simple strategy is to take a step in the steepest downhill direction, feel the slope again, and repeat.
+
+The length of each step matters. Very short steps are safe but take a long time. Very long steps can carry the hiker across the valley and up the opposite slope, so that they end up higher than where they started.
+
+Gradient descent follows the same strategy. The hiker's position is the set of parameters, the height of the ground is the loss, and the slope under their feet is the gradient. The visualization in [Explore](#explore) lets you set the step length and watch the path.
+
+## Definition and notation
+
+| Symbol | Meaning |
+|---|---|
+| $\theta$ | The parameters of the model, a vector $(\theta_1, \dots, \theta_p)$ |
+| $J(\theta)$ | The loss: the average cost over the data for these parameters (see [[Loss functions]]) |
+| $\nabla J(\theta)$ | The gradient: the vector of the partial derivatives of $J$, one per parameter. It points in the direction of steepest increase of $J$ |
+| $\eta$ | The learning rate, a positive number that sets the step size |
+
+The gradient is the vector
+
+$$
+\nabla J(\theta) = \left( \frac{\partial J}{\partial \theta_1}, \dots, \frac{\partial J}{\partial \theta_p} \right)
+$$
+
+One update is
+
+$$
+\theta \leftarrow \theta - \eta \, \nabla J(\theta)
+$$
+
+The version in this note computes $\nabla J$ from all the data at every step, which is why it is also called batch gradient descent.
+
+## How it works
+
+1. Start with initial parameters $\theta$, for example all zeros.
+2. Compute the gradient $\nabla J(\theta)$ at the current parameters.
+3. Update the parameters: $\theta \leftarrow \theta - \eta \, \nabla J(\theta)$.
+4. Repeat steps 2 and 3 until the gradient is close to zero or a set number of steps is reached.
+
+### Example: one parameter
+
+Minimise $J(\theta) = \theta^2$, whose gradient is $2\theta$, starting at $\theta = 4$ with $\eta = 0.1$. Each step gives $\theta \leftarrow \theta - 0.1 \cdot 2\theta = 0.8\,\theta$:
+
+| Step | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| $\theta$ | 4 | 3.2 | 2.56 | 2.048 |
+
+The values approach the minimum at $\theta = 0$. With $\eta = 1$ the update is $\theta \leftarrow -\theta$, and the values jump between 4 and $-4$ forever. With $\eta = 1.1$ the update is $\theta \leftarrow -1.2\,\theta$, and the values $4, -4.8, 5.76, -6.912, \dots$ grow without limit.
+
+The visualization in [Explore](#explore) draws exactly this example: the loss $\theta^2$ is a U-shaped curve, and each step moves the dot down it.
+
+### Example: fitting a line
+
+For a line $\hat{y} = \beta_0 + \beta_1 x$ and the mean squared error $J(\beta_0, \beta_1) = \frac{1}{n} \sum_i (y_i - \beta_0 - \beta_1 x_i)^2$, the gradient is
+
+$$
+\frac{\partial J}{\partial \beta_0} = -\frac{2}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i), \qquad \frac{\partial J}{\partial \beta_1} = -\frac{2}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i) \, x_i
+$$
+
+Take four flats with $x = 1, 2, 3, 4$ rooms and prices $y = 2.1, 3.9, 6.2, 7.8$ in units of €100 000, and fit the line of [[Linear regression]] to them. From $\beta_0 = \beta_1 = 0$ the residuals are the prices, so $\sum_i r_i = 20$ and $\sum_i r_i x_i = 59.7$. The gradient is $(-10, -29.85)$. With $\eta = 0.02$ the first update moves the parameters to $(0.2, 0.597)$.
+
+
+```python
+import numpy as np
+
+rooms = np.array([1.0, 2.0, 3.0, 4.0])
+price = np.array([2.1, 3.9, 6.2, 7.8])  # in units of 100 000 €
+
+b0, b1 = 0.0, 0.0
+eta = 0.02
+n = len(rooms)
+
+for _ in range(5000):
+    residual = price - (b0 + b1 * rooms)
+    b0 -= eta * (-2 / n) * residual.sum()
+    b1 -= eta * (-2 / n) * (residual * rooms).sum()
+
+print(b0, b1)  # about 0.15 and 1.94, the least-squares intercept and the price per extra room
+```
+
+For this line, a formula gives the answer directly, so gradient descent is not needed. It is the right tool when no such formula exists.
+
+## Derivation
+
+<details>
+<summary>Show why a learning rate above a limit makes the steps diverge</summary>
+
+Near a minimum $\theta^*$, a smooth loss behaves like a quadratic. The squared error of a linear model is exactly quadratic:
+
+$$
+J(\theta) = \tfrac{1}{2} (\theta - \theta^*)^\top H \, (\theta - \theta^*) + \text{constant}
+$$
+
+where $H$ is a fixed symmetric matrix with positive eigenvalues, the matrix of second derivatives. The gradient is $\nabla J(\theta) = H(\theta - \theta^*)$. Write $e_t = \theta_t - \theta^*$ for the distance from the minimum after $t$ steps. The update gives
+
+$$
+e_{t+1} = e_t - \eta H e_t = (I - \eta H) \, e_t
+$$
+
+Split $e_t$ along the eigenvectors of $H$. The part along an eigenvector with eigenvalue $\lambda_k$ is multiplied by $(1 - \eta \lambda_k)$ at every step, so after $t$ steps it has been multiplied by $(1 - \eta \lambda_k)^t$. It shrinks to zero if and only if $\lvert 1 - \eta \lambda_k \rvert < 1$. This must hold for every eigenvalue, so
+
+$$
+0 < \eta < \frac{2}{\lambda_{\max}}
+$$
+
+**One parameter.** For $J(\theta) = \theta^2$ we have $H = 2$, so the limit is $\eta < 1$. This matches the example: $\eta = 0.1$ converges, $\eta = 1$ jumps between $\pm 4$ and $\eta = 1.1$ diverges.
+
+**Speed.** The part along the eigenvector with the smallest eigenvalue $\lambda_{\min}$ shrinks by only $1 - \eta \lambda_{\min}$ per step. When the ratio $\lambda_{\max} / \lambda_{\min}$ is large, the largest safe step is small relative to the flat direction, and progress along it is slow. This is why inputs on very different scales slow gradient descent down.
+
+**The line example.** For the four flats above, $H = \frac{2}{n} X^\top X$ has eigenvalues about $16.70$ and $0.30$. The limit is $2 / 16.70 \approx 0.120$, and the ratio is about $56$. A rate of $0.119$ converges, and a rate of $0.121$ diverges.
+
+</details>
+
+## Assumptions and limits
+
+- **A gradient exists.** The loss must be differentiable, at least almost everywhere. A loss with a corner, such as absolute error, needs a substitute for the gradient at the corner. See [[Loss functions]].
+- **Convex or not.** For a convex loss, any minimum that gradient descent reaches is the lowest possible. For other losses, such as those of neural networks, it can stop in a local minimum or on a flat stretch, and the result depends on the starting point.
+- **A fixed learning rate.** This note uses one value of $\eta$ for every step. It must lie below the limit set by the steepest direction of the loss.
+- **All the data at every step.** The cost of one step grows with the amount of data. Variants that estimate the gradient from part of the data exist and are not covered here.
+- **Scale of the inputs.** Inputs on very different scales stretch the loss into a long narrow valley, as the derivation shows.
+
+## Pitfalls
+
+- **A learning rate that is too large.** The loss grows instead of falling. Lower the rate.
+- **A learning rate that is too small.** The loss falls so slowly that training looks finished when it is not. Check the size of the gradient, not only the loss.
+- **Stopping after a fixed number of steps without checking.** The number of steps needed depends on the rate and the scale of the inputs.
+- **Unscaled inputs.** Scale or standardise the inputs before using gradient descent.
+- **Judging the result on the training data.** A falling training loss does not show that the model predicts new data well. See [[Holdout method]].
+
+## Explore
+
+<GradientDescent />
+
+Things to try:
+
+1. Press **One step** with the rate at 0.10. The dot slides from $\theta = 4$ to $3.2$, and the hollow dot shows where the next step lands. Press **Run** and compare the values with the table above.
+2. Set the rate to 0.50 and press **One step**. The step lands exactly on the bottom of the U, $\theta = 0$.
+3. Set the rate to 0.90 and press **Run**. The dot jumps to the other side of the bottom at every step, but gets closer each time. The factor per step is $1 - 2 \times 0.9 = -0.8$.
+4. Set the rate to 1.00 and press **Run**. The dot jumps between $4$ and $-4$ and never settles.
+5. Set the rate above 1, for example 1.10, and press **Run**. Each step lands higher on the other side of the U, and the loss grows. This is the limit from the derivation, $\eta < 1$.
+6. Set the rate to 0.05 and press **Run**. The dot moves in the right direction but slowly.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "What does the learning rate control?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "The number of data points used.",
+        "feedback": "Not quite. The number of data points is fixed by the dataset. The learning rate only scales the step."
+      },
+      {
+        "text": "The size of each step against the gradient.",
+        "correct": true,
+        "feedback": "Correct. The learning rate multiplies the gradient, so it sets how far each update moves the parameters."
+      },
+      {
+        "text": "The starting values of the parameters.",
+        "feedback": "Not quite. The starting values are chosen separately. The learning rate sets only the step size."
+      }
+    ]
+  },
+  {
+    "question": "Why does each update move against the gradient?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "The gradient points toward the steepest increase of the loss, so the opposite direction lowers it.",
+        "correct": true,
+        "feedback": "Correct. Moving against the gradient is moving downhill, which is the direction in which the loss falls fastest."
+      },
+      {
+        "text": "The gradient is the answer, so the update copies it.",
+        "feedback": "Not quite. The gradient is the slope of the loss at the current parameters, not the answer."
+      },
+      {
+        "text": "The gradient is always zero at the start.",
+        "feedback": "Not quite. At the start the gradient is usually not zero, which is why the parameters change."
+      }
+    ]
+  },
+  {
+    "question": "Gradient descent minimises J(θ) = θ² from θ = 4 with learning rate 0.1. The gradient of θ² is 2θ. What is θ after one step?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "3.6",
+        "feedback": "Not quite. 3.6 uses θ as the gradient. The gradient of θ² is 2θ = 8, so the step is 0.1 × 8 = 0.8."
+      },
+      {
+        "text": "3.9",
+        "feedback": "Not quite. 3.9 subtracts the learning rate alone. The step is the learning rate times the gradient, 0.1 × 8 = 0.8."
+      },
+      {
+        "text": "3.2",
+        "correct": true,
+        "feedback": "Correct. The gradient at 4 is 8, so θ becomes 4 − 0.1 × 8 = 3.2."
+      }
+    ]
+  },
+  {
+    "question": "Gradient descent minimises J(θ) = θ² from θ = 4 with learning rate 1.1. What happens?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "The values jump back and forth and grow: 4, −4.8, 5.76, and so on.",
+        "correct": true,
+        "feedback": "Correct. Each step multiplies θ by 1 − 1.1 × 2 = −1.2. The size grows by 20% per step, so it diverges. The limit for this loss is a learning rate of 1."
+      },
+      {
+        "text": "The values approach 0 faster than with a learning rate of 0.1.",
+        "feedback": "Not quite. A larger rate helps only up to the limit. Above it, each step overshoots the minimum by more than it gains."
+      },
+      {
+        "text": "The values stay at 4, because the rate is too large to move.",
+        "feedback": "Not quite. The step is large, not zero. It overshoots the minimum and lands further away on the other side."
+      }
+    ]
+  },
+  {
+    "question": "Someone says: gradient descent always finds the lowest possible loss, whatever the model. What is wrong with this?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "Nothing. It follows the slope, so it must reach the bottom.",
+        "feedback": "Not quite. Following the slope reaches a point where the slope is zero. That point need not be the lowest."
+      },
+      {
+        "text": "Gradient descent never converges.",
+        "feedback": "Not quite. With a suitable learning rate it converges for many losses. The problem is what it converges to."
+      },
+      {
+        "text": "It is guaranteed only for convex losses. For others it can stop in a local minimum, depending on the starting point.",
+        "correct": true,
+        "feedback": "Correct. For a convex loss any minimum is the lowest. Losses such as those of neural networks can have several valleys."
+      }
+    ]
+  },
+  {
+    "question": "Why should inputs be scaled before using gradient descent?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "Inputs on very different scales make the loss a long narrow valley, so progress along it is slow.",
+        "correct": true,
+        "feedback": "Correct. The steepest direction limits the learning rate, and the flat direction then moves slowly, as the ratio of the eigenvalues in the derivation shows."
+      },
+      {
+        "text": "Scaling makes the gradient exist.",
+        "feedback": "Not quite. Whether the gradient exists depends on the loss, not on the scale of the inputs."
+      },
+      {
+        "text": "Scaling reduces the number of data points.",
+        "feedback": "Not quite. Scaling changes the values of the inputs, not how many there are."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- Boyd, Vandenberghe. [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), chapter 9: Unconstrained minimization, section 9.3 on gradient descent.
+- Goodfellow, Bengio, Courville. [Deep Learning](https://www.deeplearningbook.org/contents/numerical.html), chapter 4: Numerical computation, section 4.3 on gradient-based optimization.
+- Wikipedia: [Gradient descent](https://en.wikipedia.org/wiki/Gradient_descent).
+- scikit-learn documentation: [Stochastic gradient descent](https://scikit-learn.org/stable/modules/sgd.html), for the variants that use part of the data.

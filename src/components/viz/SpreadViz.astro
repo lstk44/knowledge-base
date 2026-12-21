@@ -1,0 +1,67 @@
+---
+import "./viz.css"
+---
+<spread-viz class="viz not-content">
+  <p class="description">What it shows: the commute times, in minutes, of five days on two routes, a bus and a car. Both routes average 25 minutes. The shaded band reaches one standard deviation below and above the mean. The car times are far more spread out than the bus times. The slider stretches the bus days away from their mean, and the box switches between dividing by n and by n minus 1.</p>
+  <div class="controls">
+    <label>Stretch the bus days <input data-stretch type="range" min="0.5" max="6" step="0.1" value="1" /> × <b data-stretch-out></b></label>
+    <label><input data-sample type="checkbox" /> Sample formula (divide by n − 1)</label>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+</spread-viz>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  const BUS = [22, 24, 25, 26, 28]
+  const CAR = [10, 15, 25, 35, 40]
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+  const variance = (v: number[], sample: boolean) => {
+    const m = mean(v)
+    return v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - (sample ? 1 : 0))
+  }
+
+  class SpreadViz extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const stretch = $<HTMLInputElement>("[data-stretch]")
+      const sample = $<HTMLInputElement>("[data-sample]")
+      const view = frame({ w: 560, h: 260, x: [0, 50], y: [0, 1], xLabel: "commute time (minutes)", yLabel: "" })
+
+      const row = (values: number[], y: number, sd: number, name: string) => {
+        const m = mean(values)
+        const cy = view.sy(y)
+        const band = `<rect x="${view.sx(m - sd)}" y="${cy - 26}" width="${view.sx(m + sd) - view.sx(m - sd)}" height="52" style="fill:var(--primary);fill-opacity:0.22"/>`
+        const line = `<line class="ref-line" x1="${view.sx(m)}" y1="${cy - 30}" x2="${view.sx(m)}" y2="${cy + 30}"/>`
+        const dots = values.map((v) => `<circle class="dot" cx="${view.sx(v)}" cy="${cy}" r="6"/>`).join("")
+        const label = `<text x="${view.pad + 6}" y="${cy - 32}" style="font-size:13px">${name}</text>`
+        return band + line + dots + label
+      }
+
+      const draw = () => {
+        const factor = Number(stretch.value)
+        const isSample = sample.checked
+        $("[data-stretch-out]").textContent = factor.toFixed(1)
+        const bus = BUS.map((x) => 25 + factor * (x - 25))
+        const vb = variance(bus, isSample)
+        const vc = variance(CAR, isSample)
+        $("[data-chart]").innerHTML = view.svg(
+          "Bus and car commute times with the mean and a band of one standard deviation on each side",
+          row(bus, 0.72, Math.sqrt(vb), "Bus") + row(CAR, 0.3, Math.sqrt(vc), "Car"),
+        )
+        $("[data-readout]").innerHTML = readout([
+          ["Bus: variance", `${vb.toFixed(2)} min²`],
+          ["Bus: standard deviation", `${Math.sqrt(vb).toFixed(2)} min`],
+          ["Car: variance", `${vc.toFixed(2)} min²`],
+          ["Car: standard deviation", `${Math.sqrt(vc).toFixed(2)} min`],
+        ])
+      }
+
+      stretch.addEventListener("input", draw)
+      sample.addEventListener("change", draw)
+      draw()
+    }
+  }
+  customElements.define("spread-viz", SpreadViz)
+</script>

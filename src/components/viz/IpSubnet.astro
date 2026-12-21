@@ -1,0 +1,101 @@
+---
+import "./viz.css"
+---
+<ip-subnet class="viz not-content">
+  <p class="description">What it shows: an IPv4 address written as four numbers and as 32 binary digits, split by the prefix length into a network part (orange) and a host part (lilac). The readout lists the network address, the broadcast address and how many devices fit. A second address can be checked against the same network. Change the address or move the prefix slider to see the split move.</p>
+  <div class="controls">
+    <label>Address <input data-ip type="text" value="192.168.1.130" inputmode="decimal" size="15" autocomplete="off" /></label>
+    <label>Prefix length /<b data-prefix-out></b> <input data-prefix type="range" min="0" max="32" step="1" value="26" /></label>
+  </div>
+  <div data-bits></div>
+  <p>Orange: network part. Lilac: host part.</p>
+  <dl data-readout></dl>
+  <div class="controls">
+    <label>Another address <input data-other type="text" value="192.168.1.200" inputmode="decimal" size="15" autocomplete="off" /></label>
+  </div>
+  <p data-check aria-live="polite"></p>
+  <p data-error aria-live="polite"></p>
+</ip-subnet>
+
+<script>
+  import { readout } from "./chart"
+
+  const parse = (text: string): number | null => {
+    const m = /^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$/.exec(text)
+    if (!m) return null
+    const parts = m.slice(1).map(Number)
+    if (parts.some((p) => p > 255)) return null
+    return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0
+  }
+  const toText = (n: number) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".")
+  const maskOf = (prefix: number) => (prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0)
+
+  class IpSubnet extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const ipInput = $<HTMLInputElement>("[data-ip]")
+      const otherInput = $<HTMLInputElement>("[data-other]")
+      const prefixInput = $<HTMLInputElement>("[data-prefix]")
+
+      const draw = () => {
+        const prefix = Number(prefixInput.value)
+        $("[data-prefix-out]").textContent = String(prefix)
+        const ip = parse(ipInput.value)
+        const other = parse(otherInput.value)
+        const problems = [ip === null ? "The address needs four numbers from 0 to 255, separated by dots." : "", other === null ? "The second address needs four numbers from 0 to 255, separated by dots." : ""]
+        $("[data-error]").textContent = problems.filter(Boolean).join(" ")
+        if (ip === null) {
+          $("[data-bits]").innerHTML = ""
+          $("[data-readout]").innerHTML = ""
+          $("[data-check]").textContent = ""
+          return
+        }
+        const mask = maskOf(prefix)
+        const network = (ip & mask) >>> 0
+        const broadcast = (network | ~mask) >>> 0
+        const size = 2 ** (32 - prefix)
+        const usable = prefix <= 30 ? size - 2 : prefix === 31 ? 2 : 1
+        const first = prefix <= 30 ? network + 1 : network
+        const last = prefix <= 30 ? broadcast - 1 : broadcast
+
+        let cells = ""
+        for (let row = 0; row < 4; row++) {
+          const y = 4 + row * 40
+          const octet = (ip >>> (24 - 8 * row)) & 255
+          cells += `<text x="46" y="${y + 23}" text-anchor="end" style="font-size:15px">${octet}</text>`
+          for (let col = 0; col < 8; col++) {
+            const index = row * 8 + col
+            const bit = (octet >>> (7 - col)) & 1
+            const fill = index < prefix ? "var(--primary)" : "var(--secondary)"
+            const x = 56 + col * 34
+            cells += `<rect x="${x}" y="${y}" width="32" height="32" rx="4" style="fill:${fill};stroke:var(--ink);stroke-width:1"/>`
+            cells += `<text x="${x + 16}" y="${y + 22}" text-anchor="middle" style="font-size:16px">${bit}</text>`
+          }
+        }
+        $("[data-bits]").innerHTML = `<svg viewBox="0 0 332 168" role="img" aria-label="The 32 bits of ${toText(ip)}, with the first ${prefix} bits marked as the network part">${cells}</svg>`
+
+        $("[data-readout]").innerHTML = readout([
+          ["Subnet mask", toText(mask)],
+          ["Network address", toText(network)],
+          ["Broadcast address", toText(broadcast)],
+          ["First and last host", `${toText(first)} to ${toText(last)}`],
+          ["Addresses in the block", size.toLocaleString("en")],
+          ["Usable hosts", usable.toLocaleString("en")],
+        ])
+
+        $("[data-check]").textContent =
+          other === null
+            ? ""
+            : ((other & mask) >>> 0) === network
+              ? `${toText(other)} is inside this network, so a device here reaches it directly.`
+              : `${toText(other)} is outside this network, so traffic to it goes through the gateway.`
+      }
+
+      ipInput.addEventListener("input", draw)
+      otherInput.addEventListener("input", draw)
+      prefixInput.addEventListener("input", draw)
+      draw()
+    }
+  }
+  customElements.define("ip-subnet", IpSubnet)
+</script>

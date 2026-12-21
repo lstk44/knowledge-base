@@ -2,9 +2,10 @@
 import "./viz.css"
 ---
 <gradient-descent class="viz not-content">
-  <div class="plots"><div data-loss></div><div data-fit></div></div>
+  <p class="description">What it shows: the loss J(θ) = θ², a U-shaped curve with its bottom at θ = 0, and gradient descent starting at θ = 4. The solid dot is the current θ, the dashed line is the slope of the U at that dot, and the hollow dot is where the next step would land. Earlier positions stay as small dots joined by a line. The learning rate sets the step length.</p>
+  <div data-chart></div>
   <div class="controls">
-    <label>Learning rate <input data-eta type="range" min="0.01" max="0.2" step="0.01" value="0.05" /> <b data-eta-out></b></label>
+    <label>Learning rate <input data-eta type="range" min="0.05" max="1.2" step="0.05" value="0.1" /> <b data-eta-out></b></label>
     <button data-step>One step</button>
     <button data-run aria-pressed="false">Run</button>
     <button data-reset>Reset</button>
@@ -16,19 +17,12 @@ import "./viz.css"
 <script>
   import { frame, readout } from "./chart"
 
-  // The same four points as the code example in the note.
-  const X = [1, 2, 3, 4]
-  const Y = [2.1, 3.9, 6.2, 7.8]
-  const N = X.length
-  const loss = (b0: number, b1: number) => X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x) ** 2, 0) / N
-  const gradient = (b0: number, b1: number) => [
-    (-2 / N) * X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x), 0),
-    (-2 / N) * X.reduce((s, x, i) => s + (Y[i] - b0 - b1 * x) * x, 0),
-  ]
-  const mx = X.reduce((a, b) => a + b) / N
-  const my = Y.reduce((a, b) => a + b) / N
-  const b1Best = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / X.reduce((s, x) => s + (x - mx) ** 2, 0)
-  const BEST = [my - b1Best * mx, b1Best]
+  const START = 4
+  const LIMIT = 1000
+  const loss = (t: number) => t * t
+  const gradient = (t: number) => 2 * t
+  // Keeps coordinates finite when the steps diverge.
+  const safe = (n: number) => Math.max(-1e5, Math.min(1e5, n))
 
   class GradientDescent extends HTMLElement {
     timer: number | undefined
@@ -36,72 +30,66 @@ import "./viz.css"
     connectedCallback() {
       const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
       const eta = $<HTMLInputElement>("[data-eta]")
-      const map = frame({ w: 420, h: 320, x: [-1, 3], y: [0, 3.2], xLabel: "intercept b₀", yLabel: "slope b₁" })
-      const fit = frame({ w: 420, h: 320, x: [0, 5], y: [-1, 9], xLabel: "input x", yLabel: "outcome y" })
+      const view = frame({ w: 560, h: 340, x: [-7, 7], y: [0, 50], xLabel: "parameter θ", yLabel: "loss J(θ) = θ²" })
+      const curve = Array.from({ length: 141 }, (_, i) => -7 + i / 10)
+        .map((t) => `${view.sx(t)},${view.sy(loss(t))}`)
+        .join(" ")
 
-      // Loss surface, darker where the loss is higher.
-      const cells = 40
-      const grid: [number, number, number][] = []
-      for (let i = 0; i < cells; i++)
-        for (let j = 0; j < cells; j++) {
-          const b0 = -1 + (i * 4) / cells
-          const b1 = (j * 3.2) / cells
-          grid.push([b0, b1, loss(b0 + 2 / cells, b1 + 1.6 / cells)])
-        }
-      const max = Math.max(...grid.map((c) => c[2]))
-      const surface = grid
-        .map(([b0, b1, l]) => {
-          const shade = 0.05 + (0.55 * Math.log(1 + l)) / Math.log(1 + max)
-          const w = map.sx(b0 + 4 / cells) - map.sx(b0)
-          const h = map.sy(b1) - map.sy(b1 + 3.2 / cells)
-          return `<rect x="${map.sx(b0)}" y="${map.sy(b1 + 3.2 / cells)}" width="${w}" height="${h}" shape-rendering="crispEdges" style="fill:var(--ink);fill-opacity:${shade.toFixed(3)}"/>`
-        })
-        .join("")
-
-      let path: number[][]
+      let path: number[]
       let diverged: boolean
-      let settled: boolean
 
       const draw = () => {
-        const [b0, b1] = path[path.length - 1]
-        const trail = path.map(([a, b]) => `${map.sx(a)},${map.sy(b)}`).join(" ")
-        $("[data-loss]").innerHTML = map.svg(
-          "Loss by intercept and slope, with the descent path",
-          `${surface}<polyline class="main-line" points="${trail}"/>` +
-            `<circle class="hollow" style="fill:none" cx="${map.sx(BEST[0])}" cy="${map.sy(BEST[1])}" r="7"/>` +
-            `<circle class="hl" cx="${map.sx(b0)}" cy="${map.sy(b1)}" r="5.5"/>`,
+        const rate = Number(eta.value)
+        const t = path[path.length - 1]
+        const g = gradient(t)
+        const next = t - rate * g
+        const factor = 1 - 2 * rate
+        const half = 1.2
+        const at = (v: number, r: number, cls: string) =>
+          `<circle class="${cls}" cx="${safe(view.sx(v))}" cy="${safe(view.sy(loss(v)))}" r="${r}"/>`
+        const trail = path.map((v) => `${safe(view.sx(v))},${safe(view.sy(loss(v)))}`).join(" ")
+
+        $("[data-chart]").innerHTML = view.svg(
+          "The loss θ squared as a U-shaped curve, with the descent path, the slope at the current point and the next step",
+          `<polyline class="main-line" points="${curve}"/>` +
+            `<line class="ref-line" x1="${safe(view.sx(t - half))}" y1="${safe(view.sy(loss(t) - g * half))}" x2="${safe(view.sx(t + half))}" y2="${safe(view.sy(loss(t) + g * half))}"/>` +
+            `<polyline fill="none" class="gap" points="${trail}"/>` +
+            path.slice(0, -1).map((v) => at(v, 3.5, "dot")).join("") +
+            `<line class="gap" x1="${safe(view.sx(t))}" y1="${safe(view.sy(loss(t)))}" x2="${safe(view.sx(next))}" y2="${safe(view.sy(loss(next)))}"/>` +
+            at(next, 5.5, "hollow") +
+            at(t, 6, "hl"),
         )
-        $("[data-fit]").innerHTML = fit.svg(
-          "Data points with the current line and the least-squares line",
-          fit.line("ref-line", (x) => BEST[0] + BEST[1] * x) +
-            fit.line("main-line", (x) => b0 + b1 * x) +
-            X.map((x, i) => `<circle class="dot" cx="${fit.sx(x)}" cy="${fit.sy(Y[i])}" r="5"/>`).join(""),
-        )
-        $("[data-eta-out]").textContent = Number(eta.value).toFixed(2)
+        $("[data-eta-out]").textContent = rate.toFixed(2)
         $("[data-readout]").innerHTML = readout([
-          ["Intercept b₀", b0.toFixed(3)],
-          ["Slope b₁", b1.toFixed(3)],
-          ["Loss (mean squared error)", loss(b0, b1).toFixed(3)],
+          ["Parameter θ", t.toFixed(3)],
+          ["Loss J(θ) = θ²", loss(t).toFixed(3)],
+          ["Slope of the U, 2θ", g.toFixed(3)],
+          ["Next θ = θ − rate × slope", next.toFixed(3)],
+          ["Factor per step, 1 − 2 × rate", factor.toFixed(2)],
           ["Steps taken", path.length - 1],
-          ["Least-squares b₀, b₁", `${BEST[0].toFixed(3)}, ${BEST[1].toFixed(3)}`],
         ])
+        const bounce = Math.abs(Math.abs(factor) - 1) < 1e-9
         $("[data-note]").textContent = diverged
-          ? "The steps overshoot and the loss grows. The learning rate is too large. Reset, then lower it."
-          : settled
-            ? "The gradient is almost zero, so the line has settled near the least-squares answer."
-            : "Darker means higher loss. The ring marks the least-squares answer. Try a learning rate above 0.12."
+          ? "θ grows with every step, so the loss grows. The learning rate is too large. Reset, then lower it."
+          : Math.abs(t) < 0.001
+            ? "θ is almost 0, the bottom of the U."
+            : bounce
+              ? "Each step multiplies θ by −1, so θ jumps between 4 and −4 and never settles."
+              : Math.abs(factor) > 1
+                ? `Each step multiplies θ by ${factor.toFixed(2)}, which is larger than 1 in size, so θ moves further away every time.`
+                : factor < 0
+                  ? `Each step multiplies θ by ${factor.toFixed(2)}. θ jumps to the other side of the bottom each time, but gets closer.`
+                  : `Each step multiplies θ by ${factor.toFixed(2)}, so θ shrinks toward 0.`
         $("[data-run]").textContent = this.timer ? "Stop" : "Run"
         $("[data-run]").setAttribute("aria-pressed", String(!!this.timer))
       }
 
       const step = () => {
-        if (diverged || settled) return
-        const [b0, b1] = path[path.length - 1]
-        const [g0, g1] = gradient(b0, b1)
-        const next = [b0 - Number(eta.value) * g0, b1 - Number(eta.value) * g1]
+        if (diverged || Math.abs(path[path.length - 1]) < 0.001) return
+        const t = path[path.length - 1]
+        const next = t - Number(eta.value) * gradient(t)
         path.push(next)
-        diverged = !(loss(next[0], next[1]) <= 1e6)
-        settled = Math.hypot(g0, g1) < 0.001
+        diverged = !(Math.abs(next) <= LIMIT)
       }
       const stop = () => {
         clearInterval(this.timer)
@@ -109,8 +97,8 @@ import "./viz.css"
       }
       const reset = () => {
         stop()
-        path = [[2.5, 0.2]]
-        diverged = settled = false
+        path = [START]
+        diverged = false
         draw()
       }
 
@@ -122,9 +110,9 @@ import "./viz.css"
         else
           this.timer = window.setInterval(() => {
             step()
-            if (diverged || settled || path.length > 500) stop()
+            if (diverged || Math.abs(path[path.length - 1]) < 0.001 || path.length > 60) stop()
             draw()
-          }, 120)
+          }, 400)
         draw()
       })
       reset()

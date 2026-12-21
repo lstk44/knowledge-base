@@ -7,7 +7,7 @@
 
 ## Repo and publishing
 
-- The site is public: GitHub Pages publishes what is built from `src/content/docs/` and `public/`, and the repo itself is public. Never put personal data, private records or credentials in any file.
+- The site is public: GitHub Pages publishes what is built from `src/content/docs/` and `public/`, and the repo itself is public. Never put personal data, private records or credentials in any file, including skills.
 - The default branch is `main`. Changes reach it only through a pull request. Pages deploys from `main`.
 - Commit only when the owner asks. This includes the topic workflow: consult first, and commit only after approval. Leave all other edits uncommitted.
 - Never merge a pull request. The owner merges.
@@ -26,45 +26,33 @@ The site is built with Astro Starlight. The owner reads it on GitHub Pages; Obsi
 | `src/components/Quiz.astro` | Quiz questions |
 | `src/lib/` | Area list, sidebar and wiki links |
 | `src/styles/global.css` | Palette and theme |
-| `templates/` | Note templates |
+| `templates/` | Note templates, one per area for concepts |
+| `.claude/skills/write-note/` | How to write a note: method, chapters, quizzes, checks |
 
 Commands: `npm install`, `npm run build`, `npm run preview`. Search works only in a built site, not with `npm run dev`. The workflow in `.github/workflows/deploy.yml` builds and deploys `main`.
 
-## Topic workflow
+## Writing a note
 
-Use this procedure whenever the owner asks for a new topic note.
+Use the `write-note` skill for every new note and for rewrites. It holds the writing method, the chapters per area, the visualization and quiz rules and the checks. Git rules for a topic:
 
-1. **Branch.** Create `topic/<slug>` from an up-to-date `main`. Never draft on `main`.
-2. **Check.** Search `src/content/docs/` for an existing note on the topic. If one exists, extend it instead of creating a new one.
-3. **Place.** Choose the area and category, and start from the matching file in `templates/`.
-4. **Link.** Link related notes that exist. Do not invent note titles. Then ask the owner whether related topics that do not exist yet should also be created and linked. Create the ones the owner agrees to, and link each new note to the others.
-5. **Draft.** Set `status: draft`. Add visualizations where they help explain the topic.
-6. **Check the result.** Run `npm run build`. Check the maths, code and visualizations.
-7. **Consult.** Do not commit or push. Report the files created or changed, the links added and any open questions, then wait for the owner's go-ahead.
-8. **Commit and open a pull request (only after the owner approves).** Push the branch and open a draft pull request into `main`.
+Examples use simple, everyday cases a beginner can follow, such as house price from living area for linear regression, "should I bring an umbrella today?" for decision trees and spam or not spam for naive Bayes and daily coffee sales or commute times for basic statistics. Pick the case that fits the concept. Name the inputs in plain words, not as x1 and x2.
+
+1. Create `topic/<slug>` from an up-to-date `main`. Never draft on `main`.
+2. Do not commit or push while drafting. Report the files and wait for the owner's go-ahead.
+3. After approval, push the branch and open a draft pull request into `main`.
 
 ## Notes
 
-- **Areas.** `machine-learning/`, `cloud-infrastructure/`, `data-engineering/`, `devops/`. A new area needs the owner's agreement and an entry in `src/lib/areas.mjs`.
-- **Placement.** File a note under the area you would study it for. Use tags for topics that cross areas. Standalone methods such as gradient descent get their own note.
+- **Areas.** `statistics/`, `machine-learning/`, `cloud-infrastructure/`, `data-engineering/`, `devops/`. A new area needs the owner's agreement and an entry in `src/lib/areas.mjs`.
+- **Placement.** File a note under the area you would study it for. Basic statistics such as averages, distributions, correlation and A/B testing belong to `statistics/`, and other areas link to them. Use tags for topics that cross areas. Standalone methods such as gradient descent get their own note.
 - **Folders.** The category folder is the lowercase, hyphenated form of the `category:` field, for example `category: Supervised learning` gives `supervised-learning/`.
 - **Naming.** Lowercase, hyphenated file names that match the title, for example `mean-squared-error.mdx`.
-- **Frontmatter.** `title`, `description`, `type`, `category`, `status`, `tags`, `aliases`. `description` is the summary shown at the top of the note.
-  - `type` is one of `concept` (including methods), `tool`, `cheatsheet`, `index`.
-  - `status` is `draft` for new notes.
-- **Structure.** Follow the template. Delete middle sections that do not apply. Concept notes end with Check your understanding, Related and References. Tool notes end with Related and References.
-- **Links.** Write `[[Title]]` or `[[Title|label]]`, matching a title, alias or file name. An unknown link fails the build. Under Related, say why each note is connected.
+- **Frontmatter.** `title`, `description`, `type`, `category`, `status`, `prerequisites`, `tags`, `aliases`. `description` is the summary shown at the top of the note.
+  - `type` is `concept` (including methods), `tool` or `cheatsheet`. The home page alone uses `index`.
+  - `status` is `draft` (complete draft), `stub` (short placeholder) or `reviewed` (set only by the owner). Draft and stub notes show a badge.
+  - `prerequisites` lists titles of notes the reader cannot follow this note without, and is empty for most notes. An unknown title fails the build.
+- **Links.** Write `[[Title]]` or `[[Title|label]]`, matching a title, alias or file name. An unknown link fails the build.
 - **MDX.** `{` and `<` are read as code outside code blocks and maths. Write comments as `{/* ... */}`.
-
-## Visualizations and quizzes
-
-- A topic is one note, with text and visualizations together. Do not create separate lesson notes or standalone HTML pages.
-- Each visualization is a component in `src/components/viz/`, imported by the note (`../../../../components/viz/Name.astro`) and placed next to the text it explains.
-- Use a custom element, as the existing components do. Reuse `chart.ts` and `viz.css`. Find elements inside the component with `data-` attributes, not page-wide ids.
-- Controls work with a keyboard. Dragging is an extra, never the only way.
-- No external network calls unless the owner asks.
-- Every concept note has at least three quiz questions, each with feedback on every answer.
-- Check the maths and code in every visualization and quiz before asking the owner to review it.
 
 ## Colour palette
 

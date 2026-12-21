@@ -1,0 +1,284 @@
+---
+title: SQL
+description: >-
+  SQL is the standard language for asking questions of data stored in tables:
+  you describe the result you want, and the database works out how to produce
+  it. It is the base of nearly all data engineering work, from checking a table
+  to building a pipeline, but a query can return a wrong answer without any
+  error, for example after a join that repeats rows. This note covers reading
+  data with SELECT, WHERE, GROUP BY and JOIN.
+type: concept
+category: Databases
+status: draft
+prerequisites: []
+tags:
+  - sql
+  - databases
+  - queries
+aliases:
+  - Structured Query Language
+  - SQL queries
+---
+import Quiz from "../../../../components/Quiz.astro"
+import SqlQuery from "../../../../components/viz/SqlQuery.astro"
+
+## Key takeaways
+
+- Data in a relational database is kept in tables of rows and columns. A query reads from one or more tables and returns a new table.
+- A query states what result is wanted, not how to compute it. The database chooses the method.
+- The four parts to learn first: `SELECT` chooses the columns, `WHERE` keeps rows, `GROUP BY` combines rows into groups, `JOIN` connects two tables through a shared column.
+- The clauses are not run in the order they are written. The database first finds the rows (`FROM`, `JOIN`, `WHERE`), then groups them (`GROUP BY`), then picks the columns and sorts.
+- A wrong result usually comes without an error. Check row counts, repeated rows after a join and missing values.
+
+## Problem and use case
+
+A small shop keeps its sales in a table of orders: one row per order with the customer, the amount and the month. The owner asks: how much did each customer spend in March? In a spreadsheet one could filter and add up by hand. In SQL the question is written once, and it works the same on five rows and on five billion.
+
+Data engineers use SQL to look at data before building on it, to check that a pipeline delivered what it should, and to turn raw tables into the clean tables that analysts use. The visualization in [Explore](#explore) lets you build exactly the query for the shop question.
+
+## Architecture
+
+A **relational database** stores data in **tables**. Each table has named **columns** and a row for each record. Two tables are linked by a shared column.
+
+The shop has two tables:
+
+| orders: id | customer_id | amount | month |
+|---|---|---|---|
+| 1 | 1 | 20 | Mar |
+| 2 | 1 | 35 | Mar |
+| 3 | 2 | 15 | Feb |
+| 4 | 2 | 40 | Mar |
+| 5 | 1 | 10 | Feb |
+
+| customers: id | name |
+|---|---|
+| 1 | Ana |
+| 2 | Ben |
+| 3 | Cleo |
+
+- A **primary key** is a column whose value is different in every row. Here `customers.id` identifies a customer.
+- A **foreign key** is a column that holds the key of a row in another table. Here `orders.customer_id` points to `customers.id`. It stores a number instead of copying the name into every order.
+- A **query** is a statement that reads from tables and returns a table. The examples in this note run on SQLite and PostgreSQL alike. Details such as date functions differ between systems.
+
+## How it works
+
+A query is built from clauses. The most common ones, with what each does:
+
+| Clause | Purpose |
+|---|---|
+| `SELECT` | Chooses the columns, or computes values such as `SUM(amount)` |
+| `FROM` | Names the table to read |
+| `JOIN ... ON ...` | Adds the rows of a second table that match on a column |
+| `WHERE` | Keeps only the rows for which a condition is true |
+| `GROUP BY` | Merges rows with the same value into one row per group, so that totals can be computed |
+| `ORDER BY` | Sorts the result |
+
+The database runs them in this order: `FROM` and `JOIN`, then `WHERE`, then `GROUP BY`, then `SELECT`, then `ORDER BY`. This is why a column name defined in `SELECT`, such as `total`, can be used in `ORDER BY` but not in `WHERE`.
+
+An **inner join** keeps a row only if the match exists on both sides. A customer without orders is therefore missing from the result of a join of orders with customers. A `LEFT JOIN` from customers keeps such customers, with empty values for the order columns.
+
+### Example
+
+How much did each customer spend in March, by name, largest first?
+
+```sql
+SELECT c.name, SUM(o.amount) AS total
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+WHERE o.month = 'Mar'
+GROUP BY c.name
+ORDER BY total DESC;
+```
+
+Step by step on the tables above:
+
+1. `FROM` and `JOIN` attach each order to its customer's name.
+2. `WHERE` keeps orders 1, 2 and 4, the three from March.
+3. `GROUP BY` forms a group for Ana, with the amounts 20 and 35, and a group for Ben, with 40.
+4. `SUM` gives Ana 55 and Ben 40. Cleo has no orders and does not appear.
+5. `ORDER BY` puts Ana first.
+
+| name | total |
+|---|---|
+| Ana | 55 |
+| Ben | 40 |
+
+Without the `WHERE` line the totals are Ana 65 and Ben 55. The total of all March orders together is $20 + 35 + 40 = 95$.
+
+The same query can be run from Python, which includes SQLite:
+
+```python
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount INTEGER, month TEXT);
+    INSERT INTO customers VALUES (1, 'Ana'), (2, 'Ben'), (3, 'Cleo');
+    INSERT INTO orders VALUES (1, 1, 20, 'Mar'), (2, 1, 35, 'Mar'), (3, 2, 15, 'Feb'),
+                              (4, 2, 40, 'Mar'), (5, 1, 10, 'Feb');
+""")
+rows = con.execute("""
+    SELECT c.name, SUM(o.amount) AS total
+    FROM orders o JOIN customers c ON c.id = o.customer_id
+    WHERE o.month = 'Mar'
+    GROUP BY c.name
+    ORDER BY total DESC
+""").fetchall()
+print(rows)  # [('Ana', 55), ('Ben', 40)]
+```
+
+## Trade-offs and alternatives
+
+- **A spreadsheet** is fine for a few hundred rows and one person. It does not scale, and changes cannot be repeated or reviewed. SQL queries can be saved, tested and run again.
+- **Dataframe libraries** such as pandas do the same operations inside a program. They suit analysis on one machine. SQL runs next to the data, so only the result has to be moved.
+- **Dialects.** Every database speaks a slightly different SQL. The basics in this note are the same everywhere. Date handling, string functions and limits differ.
+- **Declarative.** You do not control how a query is run. This is a strength, since the database can choose a faster way, and a weakness, since a small change in the query can change the speed greatly.
+
+## Operations and failure modes
+
+- **A join that repeats rows.** If a table has two rows for the same key, for example Ana listed twice in `customers`, every one of Ana's orders appears twice in the join, and her March total doubles from 55 to 110. No error is shown. Check that the join column is unique on the side you expect, and compare the row count before and after the join.
+- **Missing values (`NULL`).** `NULL` means unknown. A comparison with it is never true, so `WHERE amount = NULL` returns no rows. Write `WHERE amount IS NULL` instead.
+- **Rows dropped by an inner join.** Cleo disappears from the result because she has no orders. If you need every customer, use a `LEFT JOIN`.
+- **Filtering in the wrong place.** `WHERE` filters rows before they are grouped. A condition on a total, such as "customers with more than 50 in total", belongs in `HAVING` after `GROUP BY`.
+- **Slow queries.** A query on a large table can read every row. Look at how the database plans the query with `EXPLAIN`, and ask whether an index on the filtered column would help.
+- **Unchecked results.** Compare a total with a number you know, such as the count of rows in the source table.
+
+## Explore
+
+<SqlQuery />
+
+Things to try:
+
+1. Choose **each order** and **all** months. The result has five rows, one per order.
+2. Choose **total per customer**. The five rows are merged into one per customer: customer 1 has 65 and customer 2 has 55.
+3. Choose **March only**. The totals become 55 and 40.
+4. Tick **Use customer names**. The result shows names, and Cleo is still missing because she has no orders.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "What does a SQL query describe?",
+    "chapter": "Key takeaways",
+    "answers": [
+      {
+        "text": "The steps the database must take, one after another.",
+        "feedback": "Not quite. SQL is declarative. You describe the result and the database decides how to compute it."
+      },
+      {
+        "text": "The result that is wanted, as a table.",
+        "correct": true,
+        "feedback": "Correct. A query names the columns, the rows and the groups, and the database chooses the method."
+      },
+      {
+        "text": "How the tables are stored on disk.",
+        "feedback": "Not quite. Storage is the database's concern. A query only states what to read."
+      }
+    ]
+  },
+  {
+    "question": "Using the shop tables, what does SELECT SUM(amount) FROM orders WHERE month = 'Mar' return?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "120",
+        "feedback": "Not quite. 120 is the sum of all five orders. The WHERE clause keeps only March."
+      },
+      {
+        "text": "55",
+        "feedback": "Not quite. 55 is Ana's March total. This query adds all March orders together."
+      },
+      {
+        "text": "95",
+        "correct": true,
+        "feedback": "Correct. The March orders are 20, 35 and 40, and 20 + 35 + 40 = 95."
+      }
+    ]
+  },
+  {
+    "question": "Which clause is run first by the database?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "FROM, together with any JOIN",
+        "correct": true,
+        "feedback": "Correct. The database first finds the rows, then filters, groups, selects and sorts."
+      },
+      {
+        "text": "SELECT, because it is written first",
+        "feedback": "Not quite. SELECT is written first but runs after the rows are found, filtered and grouped."
+      },
+      {
+        "text": "ORDER BY, so the rows are sorted early",
+        "feedback": "Not quite. Sorting comes last, after the result has been computed."
+      }
+    ]
+  },
+  {
+    "question": "Cleo is a customer without any orders. She is missing from the result of the join of orders with customers. Why?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "An inner join keeps a row only if a match exists on both sides.",
+        "correct": true,
+        "feedback": "Correct. To keep customers without orders, start from customers and use a LEFT JOIN."
+      },
+      {
+        "text": "Her name is too short.",
+        "feedback": "Not quite. The name has no effect. The reason is that no order points to her."
+      },
+      {
+        "text": "SUM removes customers with a total of zero.",
+        "feedback": "Not quite. The row is already missing after the join, before SUM is applied."
+      }
+    ]
+  },
+  {
+    "question": "A query uses WHERE amount = NULL to find orders without an amount and returns nothing, although such orders exist. What is wrong?",
+    "chapter": "Operations and failure modes",
+    "answers": [
+      {
+        "text": "NULL must be written in lower case.",
+        "feedback": "Not quite. Capitalisation is not the issue. A comparison with NULL is never true."
+      },
+      {
+        "text": "NULL means unknown, so a comparison with it is never true. The condition must be amount IS NULL.",
+        "correct": true,
+        "feedback": "Correct. IS NULL is the way to test for missing values."
+      },
+      {
+        "text": "WHERE cannot be used with numbers.",
+        "feedback": "Not quite. WHERE works with any column. The problem is the comparison with NULL."
+      }
+    ]
+  },
+  {
+    "question": "By mistake the customers table lists Ana twice, with the same id 1. What happens to Ana's March total in the join query?",
+    "chapter": "Operations and failure modes",
+    "answers": [
+      {
+        "text": "It stays at 55.",
+        "feedback": "Not quite. Each of Ana's orders matches two customer rows, so every order is counted twice."
+      },
+      {
+        "text": "The database reports an error.",
+        "feedback": "Not quite. A join on a repeated key is valid, so there is no error. That is why it is dangerous."
+      },
+      {
+        "text": "It doubles to 110.",
+        "correct": true,
+        "feedback": "Correct. Orders 1 and 2 each appear twice, giving 2 × (20 + 35) = 110, with no warning."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- PostgreSQL documentation: [SQL tutorial](https://www.postgresql.org/docs/current/tutorial-sql.html).
+- SQLite documentation: [SELECT](https://www.sqlite.org/lang_select.html).
+- Kleppmann, M. [Designing Data-Intensive Applications](https://dataintensive.net/), chapter 2: Data models and query languages.
+- Python documentation: [sqlite3 module](https://docs.python.org/3/library/sqlite3.html).
