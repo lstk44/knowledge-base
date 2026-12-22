@@ -16,6 +16,7 @@ export default defineConfig({
       title: "Knowledge Base",
       customCss: ["katex/dist/katex.min.css", "./src/styles/global.css"],
       sidebar: sidebar(),
+      editLink: { baseUrl: "https://github.com/lstk44/knowledge-base/edit/main/" },
       expressiveCode: { themes: ["github-light"] },
       // Light only: these overrides fix the theme and hide the theme menu.
       components: {
@@ -23,6 +24,7 @@ export default defineConfig({
         ThemeSelect: "./src/components/ThemeSelect.astro",
         PageTitle: "./src/components/PageTitle.astro",
         PageSidebar: "./src/components/PageSidebar.astro",
+        EditLink: "./src/components/EditLink.astro",
       },
     }),
   ],
