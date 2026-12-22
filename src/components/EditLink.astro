@@ -1,0 +1,19 @@
+---
+// Footer links: the built-in "Edit page" link plus a "Suggest a change" link that opens a prefilled GitHub issue.
+import Default from "@astrojs/starlight/components/EditLink.astro"
+
+const { title, editUrl } = Astro.locals.starlightRoute
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href
+const issueTitle = `Suggestion: ${title}`
+const issueBody = `Page: ${pageUrl}\n\nWhat should be added or changed?\n`
+const suggestUrl = `https://github.com/lstk44/knowledge-base/issues/new?title=${encodeURIComponent(issueTitle)}&body=${encodeURIComponent(issueBody)}`
+---
+<div class="page-actions">
+  <Default {...Astro.props}><slot /></Default>
+  <a class="suggest-link" href={suggestUrl} target="_blank" rel="noopener">Suggest a change</a>
+</div>
+<style>
+  .page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+  .suggest-link { color: var(--sl-color-text-accent); text-decoration: none; }
+  .suggest-link:hover { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+</style>
