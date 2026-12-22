@@ -34,9 +34,9 @@ import DockerDiagram from "../../../../components/viz/DockerDiagram.astro"
 
 ## Purpose
 
-A cook who wants a colleague to eat the same dish at another table does not hand over the recipe and hope the other kitchen has the same pans and spices. They pack the finished meal in a lunchbox, with everything it needs, and the colleague opens it anywhere.
+"It works on my machine." A developer builds a small web application on a laptop and everything runs. A colleague copies the code to the test server, and it crashes at once, because the server has Python 3.9 and the laptop has 3.12, and one library is a different version. Nobody changed the code. The surroundings differ.
 
-Software has the same problem. An application needs a particular language version, libraries and settings. It works on the developer's laptop and fails on the server, where one library is a different version. Docker packs the application and its surroundings into one image, so the server runs the same thing the developer tested.
+Docker removes that gap. It packs the application together with its language version, libraries and settings into one image, so the server runs the very thing the developer tested. If it works on the laptop, it works on the server.
 
 The diagram under [Explore](#explore) shows the parts and how they relate.
 
@@ -136,7 +136,7 @@ Things to try:
       {
         "text": "An image is the packed, read-only template, and a container is a running instance of it.",
         "correct": true,
-        "feedback": "Correct. Like a recipe and a meal made from it, one image can give many containers."
+        "feedback": "Correct. Like a program and its running processes, one image can give many containers."
       }
     ]
   },
