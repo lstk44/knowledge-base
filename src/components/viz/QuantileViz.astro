@@ -1,0 +1,100 @@
+---
+import "./viz.css"
+---
+<quantile-viz class="viz not-content">
+  <p class="description">What it shows: the cups of coffee sold on eight days, as dots on a number line, with a box plot below. The box runs from the first to the third quartile and the line inside it is the median. The whiskers reach the furthest days that are not outliers, and a day beyond the fences is drawn as a ring. The first slider moves the best-selling day. The second slider picks a percentile and marks its value with a dashed line.</p>
+  <div class="controls">
+    <label>Best day <input data-best type="range" min="28" max="90" step="1" value="40" /> <b data-best-out></b> cups</label>
+    <label>Percentile <input data-p type="range" min="0" max="100" step="1" value="30" /> <b data-p-out></b></label>
+    <button data-reset>Reset</button>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</quantile-viz>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  const BASE = [12, 15, 18, 20, 22, 25, 27]
+
+  // Linear interpolation between the closest ranks: position (n - 1) p + 1 in the sorted data.
+  const quantile = (sorted: number[], p: number) => {
+    const h = (sorted.length - 1) * p
+    const lo = Math.floor(h)
+    const hi = Math.min(lo + 1, sorted.length - 1)
+    return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo])
+  }
+
+  class QuantileViz extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const best = $<HTMLInputElement>("[data-best]")
+      const pct = $<HTMLInputElement>("[data-p]")
+      const view = frame({ w: 560, h: 260, x: [0, 100], y: [0, 1], xLabel: "cups sold in a day", yLabel: "" })
+
+      const draw = () => {
+        const top = Number(best.value)
+        const p = Number(pct.value)
+        $("[data-best-out]").textContent = String(top)
+        $("[data-p-out]").textContent = `${p}th`
+        const values = [...BASE, top]
+        const q1 = quantile(values, 0.25)
+        const q2 = quantile(values, 0.5)
+        const q3 = quantile(values, 0.75)
+        const iqr = q3 - q1
+        const low = q1 - 1.5 * iqr
+        const high = q3 + 1.5 * iqr
+        const inside = values.filter((v) => v >= low && v <= high)
+        const outliers = values.filter((v) => v < low || v > high)
+        const wl = Math.min(...inside)
+        const wh = Math.max(...inside)
+        const qp = quantile(values, p / 100)
+
+        const dotY = view.sy(0.78)
+        const boxY = view.sy(0.3)
+        const dots = values.map((v) => `<circle class="${v < low || v > high ? "hollow" : "dot"}" cx="${view.sx(v)}" cy="${dotY}" r="7"/>`).join("")
+        const box =
+          `<line class="main-line" x1="${view.sx(wl)}" y1="${boxY}" x2="${view.sx(q1)}" y2="${boxY}"/>` +
+          `<line class="main-line" x1="${view.sx(q3)}" y1="${boxY}" x2="${view.sx(wh)}" y2="${boxY}"/>` +
+          `<line class="main-line" x1="${view.sx(wl)}" y1="${boxY - 9}" x2="${view.sx(wl)}" y2="${boxY + 9}"/>` +
+          `<line class="main-line" x1="${view.sx(wh)}" y1="${boxY - 9}" x2="${view.sx(wh)}" y2="${boxY + 9}"/>` +
+          `<rect class="soft" x="${view.sx(q1)}" y="${boxY - 18}" width="${view.sx(q3) - view.sx(q1)}" height="36"/>` +
+          `<line class="main-line" x1="${view.sx(q2)}" y1="${boxY - 18}" x2="${view.sx(q2)}" y2="${boxY + 18}"/>` +
+          outliers.map((v) => `<circle class="hollow" cx="${view.sx(v)}" cy="${boxY}" r="6"/>`).join("")
+        const marker = `<line class="ref-line" x1="${view.sx(qp)}" y1="${view.sy(0.97)}" x2="${view.sx(qp)}" y2="${view.sy(0.08)}"/>`
+        const labels =
+          `<text x="${view.sx(qp)}" y="${view.sy(1.0)}" text-anchor="middle" style="font-size:13px">${p}th percentile: ${qp.toFixed(2)}</text>` +
+          `<text x="${view.sx(q2)}" y="${boxY + 36}" text-anchor="middle" style="font-size:13px">median ${q2}</text>`
+        $("[data-chart]").innerHTML = view.svg(
+          "Eight daily coffee sales as dots on a number line with a box plot showing the quartiles, the whiskers and any outlier",
+          dots + box + marker,
+          labels,
+        )
+
+        $("[data-readout]").innerHTML = readout([
+          ["First quartile Q1", q1.toFixed(2)],
+          ["Median", q2.toFixed(2)],
+          ["Third quartile Q3", q3.toFixed(2)],
+          ["Interquartile range", iqr.toFixed(2)],
+          ["Fences", `${low.toFixed(2)} to ${high.toFixed(2)}`],
+          [`${p}th percentile`, qp.toFixed(2)],
+          ["Outliers", outliers.length ? outliers.join(", ") : "none"],
+        ])
+        $("[data-note]").textContent = outliers.length
+          ? `The best day lies above the upper fence of ${high.toFixed(2)}, so it is drawn as a ring. The quartiles did not move.`
+          : "Every day lies inside the fences, so the whiskers reach the first and last day."
+      }
+
+      best.addEventListener("input", draw)
+      pct.addEventListener("input", draw)
+      $("[data-reset]").addEventListener("click", () => {
+        best.value = "40"
+        pct.value = "30"
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("quantile-viz", QuantileViz)
+</script>
