@@ -1,0 +1,318 @@
+---
+title: Quantiles and percentiles
+description: >-
+  Quantiles cut sorted data into equal-sized groups, and percentiles, quartiles
+  and the median are the common cases. The p-th percentile is the value below
+  which p percent of the data lies, so the quartiles and the interquartile range
+  describe the middle half of the data without being moved by extreme values.
+  They are the basis of box plots and of the outlier rule, but software uses
+  several slightly different formulas, so the same data can give different
+  quartiles.
+type: concept
+category: Descriptive statistics
+status: draft
+prerequisites: []
+tags:
+  - statistics
+  - quantile
+  - percentile
+  - quartile
+  - outlier
+aliases:
+  - Quantiles
+  - Percentiles
+  - Percentile
+  - Quartiles
+  - Quartile
+  - Interquartile range
+  - IQR
+  - Box plot
+---
+import Quiz from "../../../../components/Quiz.astro"
+import QuantileViz from "../../../../components/viz/QuantileViz.astro"
+
+## Key takeaways
+
+- A **quantile** is a value that splits sorted data at a given fraction. The **p-th percentile** has p percent of the data below it. The **quartiles** Q1, Q2 and Q3 are the 25th, 50th and 75th percentiles, and Q2 is the median.
+- The **interquartile range** (IQR) is Q3 minus Q1. It is the width of the middle half of the data and, unlike the standard deviation, it hardly reacts to extreme values.
+- A **box plot** draws the quartiles and the whiskers. A common rule marks a value as an outlier when it lies more than 1.5 IQR below Q1 or above Q3.
+- A percentile is a position in the data, not a score. Being at the 90th percentile means that 90 percent of the others are lower, not that 90 percent of something was achieved.
+- Software uses several formulas for quantiles. For the same data NumPy and Python's `statistics.quantiles` give different quartiles, so state the method.
+
+## Intuition
+
+A coffee shop owner wants to plan how much milk to order. Over eight days the shop sold 12, 15, 18, 20, 22, 25, 27 and 40 cups. The average, see [[Central tendency]], says about 22 cups, but the owner needs more than a centre. How many cups does a quiet day look like, and how many does a busy day look like?
+
+Line the days up from the quietest to the busiest and cut the line into four pieces with the same number of days. The cuts are the quartiles. The middle cut is the median, 21 cups. Half of the days lie below it. The first cut lies near 17 cups: a quarter of the days sold less. The third lies near 25.5 cups: a quarter of the days sold more. Between the first and the third cut lies the middle half of the days, and its width, about 8 cups, says how much a normal day varies.
+
+This description ignores how extreme the best and the worst days are. If the best day had been 80 cups, the cuts would stay where they are. That is why quartiles are the standard way to describe skewed data, and why a day far beyond the middle half deserves a second look. The visualization in [Explore](#explore) lets you move the best day and watch the cuts.
+
+## Definition and notation
+
+Let the data be $n$ numbers, sorted from smallest to largest as $x_{(1)} \le x_{(2)} \le \dots \le x_{(n)}$. The bracketed index means "the value at this rank".
+
+The **p-th quantile**, for a fraction $p$ between 0 and 1, is the value below which a fraction $p$ of the data lies. The same idea written for percentages is the **percentile**. The p-th quantile is the $100p$-th percentile.
+
+| Name | Fraction | Meaning |
+|---|---|---|
+| First quartile Q1 | 0.25 | A quarter of the data lies below |
+| Median Q2 | 0.5 | Half of the data lies below |
+| Third quartile Q3 | 0.75 | Three quarters of the data lies below |
+
+Many data sets have no value with exactly a fraction $p$ below it, so a rule picks one. The default in this note is linear interpolation, which NumPy, pandas, R and the spreadsheet function `PERCENTILE.INC` use. The value sits at position $h = (n - 1)p + 1$ in the sorted list, and when $h$ falls between two ranks the value lies between the two data points in proportion:
+
+$$
+Q(p) = x_{(\lfloor h \rfloor)} + (h - \lfloor h \rfloor)\,\big(x_{(\lfloor h \rfloor + 1)} - x_{(\lfloor h \rfloor)}\big)
+$$
+
+The brackets $\lfloor h \rfloor$ mean "round down to a whole number". The **interquartile range** is
+
+$$
+\text{IQR} = Q_3 - Q_1
+$$
+
+and the **fences** of the common outlier rule are
+
+$$
+Q_1 - 1.5\,\text{IQR} \quad \text{and} \quad Q_3 + 1.5\,\text{IQR}
+$$
+
+A value outside the fences is flagged as an outlier. The factor 1.5 is a convention from the statistician John Tukey and not a law.
+
+The percentile of a given value, also called its **percentile rank**, is the opposite question: the share of the data below it.
+
+## How it works
+
+1. Sort the data from smallest to largest.
+2. For the fraction $p$, compute the position $h = (n - 1)p + 1$.
+3. If $h$ is a whole number, the quantile is the value at that rank. Otherwise take the two neighbouring values and move from the lower one toward the upper one by the fractional part of $h$.
+4. For a box plot, compute Q1, Q2 and Q3, then the IQR and the fences. Draw a box from Q1 to Q3 with a line at the median. The whiskers reach the lowest and highest values that lie inside the fences. Values outside are drawn as separate points.
+
+### Example
+
+The eight days sorted are 12, 15, 18, 20, 22, 25, 27, 40, so $n = 8$.
+
+For the first quartile, $p = 0.25$ and $h = 7 \times 0.25 + 1 = 2.75$. The position lies three quarters of the way from the second value, 15, to the third, 18:
+
+$$
+Q_1 = 15 + 0.75 \times (18 - 15) = 17.25
+$$
+
+For the median, $h = 7 \times 0.5 + 1 = 4.5$, halfway between 20 and 22, so $Q_2 = 21$. For the third quartile, $h = 7 \times 0.75 + 1 = 6.25$, a quarter of the way from 25 to 27, so $Q_3 = 25 + 0.25 \times 2 = 25.5$.
+
+The interquartile range is $25.5 - 17.25 = 8.25$ cups. The fences are
+
+$$
+17.25 - 1.5 \times 8.25 = 4.875 \quad \text{and} \quad 25.5 + 1.5 \times 8.25 = 37.875
+$$
+
+All days lie above the lower fence. The best day, 40 cups, lies above the upper fence, so it is flagged as an outlier. The whisker on that side stops at 27.
+
+For a percentile that is not a quartile, take the 30th. Here $h = 7 \times 0.3 + 1 = 3.1$, so the value is a tenth of the way from 18 to 20, which is $18.2$ cups. In the other direction, the percentile rank of 25 cups is 62.5 percent, because 5 of the 8 days are below it.
+
+```python
+import numpy as np
+
+cups = [12, 15, 18, 20, 22, 25, 27, 40]
+
+q1, q2, q3 = np.percentile(cups, [25, 50, 75])
+print(q1, q2, q3)               # 17.25 21.0 25.5
+iqr = q3 - q1
+print(iqr)                      # 8.25
+print(q1 - 1.5 * iqr, q3 + 1.5 * iqr)   # 4.875 37.875
+print(np.percentile(cups, 30))  # 18.2
+```
+
+## Derivation
+
+<details>
+<summary>Show where the position formula and the factor 1.5 come from</summary>
+
+**The position formula.** Spread the $n$ sorted values evenly along the fractions from 0 to 1, so that the smallest value sits at 0 and the largest at 1. The gap between neighbours is $1/(n-1)$, and the value of rank $k$ sits at fraction $(k - 1)/(n - 1)$. To find the value at an arbitrary fraction $p$, draw a straight line between the two neighbouring data points. Solving $(k-1)/(n-1) = p$ gives $k = (n-1)p + 1$, which is the position $h$ above. For $n = 8$ and $p = 0.25$ the fractions of the ranks are 0, 1/7, 2/7, 3/7 and so on. The fraction 0.25 lies between 1/7 = 0.143 and 2/7 = 0.286, which are the ranks 2 and 3. It lies $(0.25 - 0.143)/(0.286 - 0.143) = 0.75$ of the way, matching the value 17.25.
+
+**The factor 1.5.** For a bell-shaped data set with standard deviation $\sigma$, the quartiles lie at about $\pm 0.6745\,\sigma$ from the centre, so the interquartile range is about $1.349\,\sigma$. The fences then lie at
+
+$$
+0.6745\,\sigma + 1.5 \times 1.349\,\sigma \approx 2.70\,\sigma
+$$
+
+on each side of the centre. For bell-shaped data about 0.7 percent of the values fall outside, which is rare enough to deserve a look but not so rare that the rule never fires. A factor of 3 would be stricter and is sometimes used for "far out" values.
+
+</details>
+
+## Assumptions and limits
+
+- **Sorted numbers.** The values need an order. Quantiles work for measurements and for ranks, not for unordered categories.
+- **A quantile is a position, not a value you must have.** With eight days, Q1 is 17.25 cups even though no day sold exactly that amount. It is an interpolated value.
+- **The rule for outliers is a signal, not a verdict.** The fences are a convention. A flagged day may be a recording error, or a real and important event, such as a local festival. Check before removing it.
+- **Few values give coarse quartiles.** With eight days, a single change of rank moves a quartile by a few cups. Quartiles of five values say little.
+- **Quartiles hide the shape inside the box.** Two data sets can share Q1, the median and Q3 and look different. Plot the data as well.
+- **Ties and gaps.** If many values are equal, several quantiles can land on the same number, and a gap in the data can make interpolated values look more precise than they are.
+
+## Pitfalls
+
+- **Mixing up percentile and percent.** A result at the 90th percentile means 90 percent of the others scored lower. It does not mean 90 percent of the questions were right. A student with 60 percent correct can be at the 95th percentile if the test was hard.
+- **Comparing quartiles from different tools.** NumPy, pandas and the spreadsheet function `QUARTILE.INC` give $Q_1 = 17.25$ and $Q_3 = 25.5$ for the eight days. Python's `statistics.quantiles` uses another rule by default and gives 15.75 and 26.5. The spreadsheet function `QUARTILE.EXC` also gives 15.75 and 26.5. Neither is wrong, but the difference is real with few values. Name the method in a report.
+- **Treating a flagged outlier as an error.** The fence only says the value is far from the middle half. Look at where it came from before dropping it.
+- **Using the range instead.** The range between the smallest and largest value is set by the two most extreme days. The IQR describes the typical spread and is steadier.
+- **Reading the median line as the centre of the box.** The median can sit close to one side of the box. The distance from the median to each side of the box shows the skew.
+
+## Explore
+
+<QuantileViz />
+
+Things to try:
+
+1. Leave the settings at the start. Q1 is 17.25, the median is 21 and Q3 is 25.5. The best day, 40 cups, is a ring, because it lies above the upper fence of 37.875.
+2. Drag the best day up to 90. The box, the median and the whiskers do not move, and the ring just travels to the right. Only the mean would change.
+3. Drag the best day down to 37. The ring turns into an ordinary dot and the whisker reaches it. At 38 it turns into a ring again.
+4. Move the percentile slider to 25, 50 and 75 and compare the dashed line with the box. Then try 0 and 100. They are the smallest and the largest day.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "Which percentile is the median?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "The 25th percentile.",
+        "feedback": "Not quite. The 25th percentile is the first quartile, with a quarter of the data below it."
+      },
+      {
+        "text": "The 100th percentile.",
+        "feedback": "Not quite. The 100th percentile is the largest value."
+      },
+      {
+        "text": "The 50th percentile.",
+        "correct": true,
+        "feedback": "Correct. Half of the data lies below the median, so it is the 50th percentile and the second quartile."
+      }
+    ]
+  },
+  {
+    "question": "The sorted daily sales are 12, 15, 18, 20, 22, 25, 27 and 40. With linear interpolation, what is the first quartile?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "15",
+        "feedback": "Not quite. The position is 2.75, so the quartile lies between the second value, 15, and the third, 18, and not on 15."
+      },
+      {
+        "text": "17.25",
+        "correct": true,
+        "feedback": "Correct. The position is 7 × 0.25 + 1 = 2.75, three quarters of the way from 15 to 18, which gives 15 + 0.75 × 3 = 17.25."
+      },
+      {
+        "text": "16.5",
+        "feedback": "Not quite. 16.5 is halfway from 15 to 18. The position 2.75 is three quarters of the way."
+      }
+    ]
+  },
+  {
+    "question": "For the same data Q1 is 17.25 and Q3 is 25.5. What is the upper fence of the outlier rule, and is the best day of 40 cups an outlier?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "The fence is 37.875, so 40 is an outlier.",
+        "correct": true,
+        "feedback": "Correct. The IQR is 8.25, and 25.5 + 1.5 × 8.25 = 37.875. Because 40 lies above it, it is flagged."
+      },
+      {
+        "text": "The fence is 25.5 + 8.25 = 33.75, so 40 is an outlier.",
+        "feedback": "Not quite. The rule uses 1.5 times the IQR, which is 12.375, not 1 times. The fence is 37.875. The conclusion for 40 happens to stay the same, but the fence is wrong."
+      },
+      {
+        "text": "The fence is 37.875, so 40 is not an outlier.",
+        "feedback": "Not quite. The fence is right, but 40 is larger than 37.875, so it is flagged."
+      }
+    ]
+  },
+  {
+    "question": "The best day is replaced by one of 80 cups instead of 40. What happens to the quartiles and to the mean?",
+    "chapter": "Intuition",
+    "answers": [
+      {
+        "text": "Q1, the median and Q3 stay the same, and the mean rises from 22.375 to 27.375.",
+        "correct": true,
+        "feedback": "Correct. The quartiles depend on the ranks near the middle, and the largest value only enters the sum for the mean."
+      },
+      {
+        "text": "All three quartiles rise, and so does the mean.",
+        "feedback": "Not quite. Q3 is interpolated between the sixth and seventh values, so the largest value does not enter it."
+      },
+      {
+        "text": "Only Q3 rises, because the largest value is in the upper quarter.",
+        "feedback": "Not quite. Q3 sits at position 6.25, between the values 25 and 27. The largest value is at position 8 and plays no role."
+      }
+    ]
+  },
+  {
+    "question": "A student reads that a friend scored at the 90th percentile and concludes the friend got 90 percent of the answers right. What is wrong?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "The 90th percentile means 90 percent of the others scored lower, which says nothing about the share of correct answers.",
+        "correct": true,
+        "feedback": "Correct. A percentile is a rank within the group. On a hard test the 90th percentile can be a score of 60 percent."
+      },
+      {
+        "text": "The 90th percentile means the friend came 90th.",
+        "feedback": "Not quite. A percentile is a share of the group, not a place in a list."
+      },
+      {
+        "text": "Nothing is wrong, the two statements mean the same.",
+        "feedback": "Not quite. A percentile compares with the others. A percentage of correct answers compares with the test."
+      }
+    ]
+  },
+  {
+    "question": "For the eight days, NumPy gives Q1 = 17.25 but Python's statistics.quantiles gives 15.75. Why?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "One of them has a bug.",
+        "feedback": "Not quite. Both follow a valid definition. They place the quantile at different positions."
+      },
+      {
+        "text": "The data is sorted differently by the two tools.",
+        "feedback": "Not quite. Both sort the data in the same way. The difference comes from the rule that turns a fraction into a position."
+      },
+      {
+        "text": "They use different rules for the position, and with few values this changes the result.",
+        "correct": true,
+        "feedback": "Correct. NumPy interpolates at position (n − 1)p + 1, and statistics.quantiles uses the 'exclusive' method by default, which uses (n + 1)p. For large data sets the two agree closely."
+      }
+    ]
+  },
+  {
+    "question": "A shop's daily sales have a median of 21 and an IQR of 8. A new day sells 60 cups. Which statement is best supported?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "The value is flagged by the fence rule, and the next step is to find out why the day was different.",
+        "correct": true,
+        "feedback": "Correct. The rule only signals that the day is unusual. It may be an error or a real event."
+      },
+      {
+        "text": "The day must be deleted, because outliers are errors.",
+        "feedback": "Not quite. An outlier can be a real and important event. Delete it only when you know it is an error."
+      },
+      {
+        "text": "The value cannot be flagged, because one value does not change the quartiles.",
+        "feedback": "Not quite. The fences come from the quartiles of the rest, and 60 lies far beyond them. It is flagged because it is far from the middle half."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: Measures of the location of the data](https://openstax.org/books/introductory-statistics-2e/pages/2-3-measures-of-the-location-of-the-data) and [Box plots](https://openstax.org/books/introductory-statistics-2e/pages/2-4-box-plots).
+- Wikipedia: [Quantile](https://en.wikipedia.org/wiki/Quantile), [Interquartile range](https://en.wikipedia.org/wiki/Interquartile_range) and [Box plot](https://en.wikipedia.org/wiki/Box_plot).
+- Hyndman, R. J. and Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician* 50(4), 361-365. This paper describes the nine common definitions.
+- Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley. The source of the box plot and the 1.5 IQR rule.
+- NumPy documentation: [numpy.percentile](https://numpy.org/doc/stable/reference/generated/numpy.percentile.html).
+- Python documentation: [statistics.quantiles](https://docs.python.org/3/library/statistics.html#statistics.quantiles).
