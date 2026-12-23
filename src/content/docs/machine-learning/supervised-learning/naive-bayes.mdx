@@ -1,0 +1,34 @@
+---
+title: Naive Bayes
+description: >-
+  Naive Bayes is a classification method that uses Bayes' theorem to compute
+  the probability of each class from the features of an example, assuming the
+  features are independent given the class. It is fast, works with little
+  training data and is a classic choice for deciding whether an email is spam
+  from its words. The independence assumption is rarely true, so its
+  probabilities are often poorly calibrated even when its ranking is good.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - machine-learning
+  - classification
+  - naive-bayes
+aliases:
+  - Naive Bayes classifier
+---
+
+## Key takeaways
+
+- It picks the class with the highest posterior probability $P(\text{class} \mid \text{words})$, computed with Bayes' theorem from the share of each class and the share of each word within the class.
+- The "naive" part is the assumption that the words are independent given the class. It turns a product of many conditional probabilities into a simple multiplication.
+- A word never seen in a class would give a probability of 0 and wipe out the whole product. Smoothing, for example adding one to every count, avoids this.
+- It is quick to train and predict, so it is a useful first baseline for text classification.
+- Because of the independence assumption, the probabilities it reports are often too extreme, even when the predicted classes are good.
+
+## References
+
+- Wikipedia: [Naive Bayes classifier](https://en.wikipedia.org/wiki/Naive_Bayes_classifier).
+- Manning, Raghavan, Schütze (2008). *Introduction to Information Retrieval*, chapter 13: Text classification and Naive Bayes. Cambridge University Press.
+- scikit-learn documentation: [Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html).

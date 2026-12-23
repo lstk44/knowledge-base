@@ -1,0 +1,35 @@
+---
+title: A/B testing
+description: >-
+  An A/B test compares two versions of something, for example two web page
+  layouts, by showing each to a randomly chosen group and testing whether an
+  outcome such as the share of visitors who buy differs by more than chance.
+  Random assignment makes the comparison fair, but results can mislead if the
+  sample is too small, if the test is stopped early when it looks good, or if
+  many variants are compared.
+type: concept
+category: Inference
+status: stub
+prerequisites: []
+tags:
+  - statistics
+  - ab-testing
+  - experiments
+aliases:
+  - A/B test
+  - AB testing
+  - Split test
+---
+
+## Key takeaways
+
+- Visitors are assigned **at random** to version A or version B, so that the groups differ only in the version they see.
+- The outcome, such as the **conversion rate**, is compared with a hypothesis test, see [[Hypothesis testing]]. The size of the difference matters as well as its significance.
+- Decide the **sample size** and the stopping rule before the test. Stopping as soon as the result looks significant inflates the false-positive rate.
+- Testing many variants or many outcomes at once makes a false positive likely, so correct for multiple comparisons.
+- A real difference can be too small to matter, so state the smallest improvement that is worth acting on in advance.
+
+## References
+
+- Wikipedia: [A/B testing](https://en.wikipedia.org/wiki/A/B_testing).
+- Kohavi, R., Tang, D. and Xu, Y. (2020). [Trustworthy Online Controlled Experiments](https://experimentguide.com/). Cambridge University Press.
