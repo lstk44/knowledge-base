@@ -1,0 +1,102 @@
+---
+import "./viz.css"
+---
+<normal-viz class="viz not-content">
+  <p class="description">What it shows: the bell curve of daily commute times, in minutes. The mean sets where the centre lies and the standard deviation sets how wide the bell is. The shaded area between two times is the share of days with a commute in that range. The readout gives the z-score of each time, which is its distance from the mean in standard deviations, and the share of days in the shaded range.</p>
+  <div class="controls">
+    <label>Mean <input data-mean type="range" min="20" max="40" step="1" value="30" /> <b data-mean-out></b> min</label>
+    <label>Standard deviation <input data-sd type="range" min="2" max="10" step="0.5" value="5" /> <b data-sd-out></b> min</label>
+  </div>
+  <div class="controls">
+    <label>From <input data-from type="range" min="0" max="60" step="1" value="25" /> <b data-from-out></b> min</label>
+    <label>To <input data-to type="range" min="0" max="60" step="1" value="35" /> <b data-to-out></b> min</label>
+    <button data-reset>Reset</button>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</normal-viz>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  // Error function, Abramowitz and Stegun 7.1.26, accurate to about 1.5e-7.
+  const erf = (x: number) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(x))
+    const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))))
+    return Math.sign(x) * (1 - poly * Math.exp(-x * x))
+  }
+  const cdf = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2))
+  const pdf = (x: number, m: number, s: number) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI))
+
+  class NormalViz extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const mean = $<HTMLInputElement>("[data-mean]")
+      const sd = $<HTMLInputElement>("[data-sd]")
+      const from = $<HTMLInputElement>("[data-from]")
+      const to = $<HTMLInputElement>("[data-to]")
+      const view = frame({ w: 560, h: 260, x: [0, 60], y: [0, 0.22], xLabel: "commute time (minutes)", yLabel: "density" })
+
+      const draw = () => {
+        const m = Number(mean.value)
+        const s = Number(sd.value)
+        const a = Math.min(Number(from.value), Number(to.value))
+        const b = Math.max(Number(from.value), Number(to.value))
+        $("[data-mean-out]").textContent = String(m)
+        $("[data-sd-out]").textContent = s.toFixed(1)
+        $("[data-from-out]").textContent = String(a)
+        $("[data-to-out]").textContent = String(b)
+
+        const xs = Array.from({ length: 241 }, (_, i) => i / 4)
+        const curve = xs.map((x, i) => `${i ? "L" : "M"}${view.sx(x)} ${view.sy(pdf(x, m, s))}`).join("")
+        const inRange = xs.filter((x) => x >= a && x <= b)
+        const area = inRange.length
+          ? `M${view.sx(a)} ${view.sy(0)}` +
+            `L${view.sx(a)} ${view.sy(pdf(a, m, s))}` +
+            inRange.map((x) => `L${view.sx(x)} ${view.sy(pdf(x, m, s))}`).join("") +
+            `L${view.sx(b)} ${view.sy(pdf(b, m, s))}L${view.sx(b)} ${view.sy(0)}Z`
+          : ""
+        const body =
+          `<path d="${area}" style="fill:var(--primary);fill-opacity:0.3;stroke:none"/>` +
+          `<path class="main-line" d="${curve}"/>` +
+          `<line class="ref-line" x1="${view.sx(m)}" y1="${view.sy(0)}" x2="${view.sx(m)}" y2="${view.sy(pdf(m, m, s))}"/>`
+        const ticks = [-3, -2, -1, 0, 1, 2, 3]
+          .map((k) => ({ k, x: m + k * s }))
+          .filter(({ x }) => x >= 0 && x <= 60)
+          .map(({ k, x }) => `<text x="${view.sx(x)}" y="${view.sy(0) + 14}" text-anchor="middle" style="font-size:11px">${k > 0 ? "+" : ""}${k}σ</text>`)
+          .join("")
+        $("[data-chart]").innerHTML = view.svg(
+          "Bell curve of commute times with the area between the chosen times shaded",
+          body,
+          ticks,
+        )
+
+        const za = (a - m) / s
+        const zb = (b - m) / s
+        const share = cdf(zb) - cdf(za)
+        $("[data-readout]").innerHTML = readout([
+          ["z-score of the start", za.toFixed(2)],
+          ["z-score of the end", zb.toFixed(2)],
+          ["Share of days in the shaded range", `${(share * 100).toFixed(1)} %`],
+          ["Share within ±1σ / ±2σ / ±3σ", "68.3 % / 95.4 % / 99.7 %"],
+        ])
+        $("[data-note]").textContent =
+          b === a
+            ? "The range has no width, so the share of days is 0."
+            : `The shaded range is ${b - a} minutes wide, which is ${(zb - za).toFixed(2)} standard deviations.`
+      }
+
+      for (const input of [mean, sd, from, to]) input.addEventListener("input", draw)
+      $("[data-reset]").addEventListener("click", () => {
+        mean.value = "30"
+        sd.value = "5"
+        from.value = "25"
+        to.value = "35"
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("normal-viz", NormalViz)
+</script>
