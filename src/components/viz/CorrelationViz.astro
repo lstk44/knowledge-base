@@ -1,0 +1,89 @@
+---
+import "./viz.css"
+---
+<correlation-viz class="viz not-content">
+  <p class="description">What it shows: ten houses as dots, with living area in square metres on the horizontal axis and price in thousands of euros on the vertical axis. The dashed lines cross at the mean area and the mean price. A filled dot lies in the top right or bottom left quarter, where area and price are both above or both below their means, and a hollow dot lies in the other two quarters. The first slider scatters the prices around a straight trend. The first box adds one far-away house. The second box states the price in euros instead of thousands of euros, which changes the covariance but not the correlation.</p>
+  <div class="controls">
+    <label>Scatter <input data-noise type="range" min="0" max="3" step="0.1" value="0.5" /> <b data-noise-out></b></label>
+    <label><input data-outlier type="checkbox" /> Add a far-away house</label>
+    <label><input data-euro type="checkbox" /> Price in euros</label>
+    <button data-reset>Reset</button>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</correlation-viz>
+
+<script>
+  import { frame, readout, random, gaussian } from "./chart"
+
+  const AREA = [40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
+  const rnd = random(11)
+  const NOISE = AREA.map(() => gaussian(rnd))
+  const FAR = { x: 200, y: 150 }
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+
+  class CorrelationViz extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const noise = $<HTMLInputElement>("[data-noise]")
+      const outlier = $<HTMLInputElement>("[data-outlier]")
+      const euro = $<HTMLInputElement>("[data-euro]")
+      const view = frame({ w: 560, h: 300, x: [0, 220], y: [0, 600], xLabel: "living area (m²)", yLabel: "price (thousand €)" })
+
+      const draw = () => {
+        const k = Number(noise.value)
+        $("[data-noise-out]").textContent = k.toFixed(1)
+        const xs = [...AREA]
+        const ys = AREA.map((a, i) => Math.max(20, 100 + 2 * a + 30 * k * NOISE[i]))
+        if (outlier.checked) {
+          xs.push(FAR.x)
+          ys.push(FAR.y)
+        }
+        const n = xs.length
+        const mx = mean(xs)
+        const my = mean(ys)
+        const sxy = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0)
+        const sxx = xs.reduce((s, x) => s + (x - mx) ** 2, 0)
+        const syy = ys.reduce((s, y) => s + (y - my) ** 2, 0)
+        const cov = sxy / (n - 1)
+        const r = sxy / Math.sqrt(sxx * syy)
+
+        const dots = xs
+          .map((x, i) => `<circle class="${(x - mx) * (ys[i] - my) >= 0 ? "hl" : "hollow"}" cx="${view.sx(x)}" cy="${view.sy(ys[i])}" r="6"/>`)
+          .join("")
+        const cross =
+          `<line class="ref-line" x1="${view.sx(mx)}" y1="${view.sy(0)}" x2="${view.sx(mx)}" y2="${view.sy(600)}"/>` +
+          `<line class="ref-line" x1="${view.sx(0)}" y1="${view.sy(my)}" x2="${view.sx(220)}" y2="${view.sy(my)}"/>`
+        $("[data-chart]").innerHTML = view.svg("Scatter plot of house price against living area with the two means marked", cross + dots)
+
+        const scale = euro.checked ? 1000 : 1
+        $("[data-readout]").innerHTML = readout([
+          ["Number of houses", n],
+          ["Mean area / mean price", `${mx.toFixed(1)} m² / ${(my * scale).toFixed(euro.checked ? 0 : 1)} ${euro.checked ? "€" : "thousand €"}`],
+          ["Covariance", `${(cov * scale).toFixed(0)} ${euro.checked ? "m²·€" : "m²·thousand €"}`],
+          ["Correlation r", r.toFixed(3)],
+        ])
+        $("[data-note]").textContent = outlier.checked
+          ? "One large house with a low price drags the correlation down although the other ten houses follow the trend."
+          : r > 0.9
+            ? "The dots lie close to a rising line, so the correlation is near 1."
+            : r > 0.5
+              ? "The trend is still visible, but the dots scatter around it."
+              : "The scatter hides the trend, so the correlation is weak."
+      }
+
+      noise.addEventListener("input", draw)
+      outlier.addEventListener("change", draw)
+      euro.addEventListener("change", draw)
+      $("[data-reset]").addEventListener("click", () => {
+        noise.value = "0.5"
+        outlier.checked = false
+        euro.checked = false
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("correlation-viz", CorrelationViz)
+</script>
