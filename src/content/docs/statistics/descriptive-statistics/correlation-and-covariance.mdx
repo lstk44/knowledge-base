@@ -1,0 +1,307 @@
+---
+title: Correlation and covariance
+description: >-
+  Covariance and correlation measure how two numeric variables move together.
+  The covariance is positive when both tend to be above or below their means at
+  the same time, and the correlation divides it by the two standard deviations,
+  giving a unit-free number between −1 and 1 for the strength of a straight-line
+  relationship. They capture only linear relationships, are moved by single
+  extreme points, and never show that one variable causes the other.
+type: concept
+category: Descriptive statistics
+status: draft
+prerequisites:
+  - Variance and standard deviation
+tags:
+  - statistics
+  - correlation
+  - covariance
+  - pearson
+aliases:
+  - Correlation
+  - Covariance
+  - Pearson correlation
+  - Correlation coefficient
+---
+import Quiz from "../../../../components/Quiz.astro"
+import CorrelationViz from "../../../../components/viz/CorrelationViz.astro"
+
+## Key takeaways
+
+- The **covariance** of two variables is the average product of their distances from their own means. It is positive when they tend to be high together, negative when one is high while the other is low, and near zero when there is no straight-line pattern.
+- The **correlation coefficient** $r$ divides the covariance by the product of the two standard deviations. It lies between −1 and 1 and does not depend on the units.
+- $r$ near 1 means the points lie close to a rising straight line, near −1 to a falling one, and near 0 means no straight-line pattern.
+- $r$ measures only straight-line patterns. A clear curve can have $r = 0$, and one extreme point can change $r$ a lot.
+- A correlation does not show that one variable causes the other. A third variable can drive both.
+
+## Intuition
+
+Do larger houses cost more? Take a list of houses with the living area in square metres and the price in thousands of euros, and draw each house as a dot, with the area to the right and the price upward. If larger houses cost more, the dots rise from the lower left to the upper right.
+
+To put a number on this, mark the average area and the average price as two lines on the plot. They cut the plot into four quarters. A house in the upper right quarter is larger than average and more expensive than average. A house in the lower left is smaller and cheaper. Both kinds support the idea that area and price go together. A house in the upper left or the lower right, a small expensive house or a big cheap one, speaks against it.
+
+The covariance counts this: for each house, multiply how far its area is from the average area by how far its price is from the average price, and average the products. Houses in the first two quarters give positive products, the others give negative products, and the sign of the sum says which side wins. The size of the covariance depends on the units, though. The correlation fixes that by measuring each distance in standard deviations, see [[Variance and standard deviation]], so the result is a pure number for the strength of the pattern. The visualization in [Explore](#explore) colours each house by its quarter.
+
+## Definition and notation
+
+Let there be $n$ pairs $(x_1, y_1), \dots, (x_n, y_n)$, with means $\bar{x}$ and $\bar{y}$. In the example, $x$ is the living area and $y$ the price.
+
+The **sample covariance** is
+
+$$
+s_{xy} = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})
+$$
+
+It divides by $n - 1$ for the same reason as the sample variance. The covariance of a variable with itself is its variance, $s_{xx} = s_x^2$.
+
+The **Pearson correlation coefficient** is the covariance divided by the two standard deviations:
+
+$$
+r = \frac{s_{xy}}{s_x\, s_y}
+$$
+
+It is the default in this note. Because the division cancels the divisor $n - 1$, it can also be computed from the sums alone:
+
+$$
+r = \frac{\sum_i (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_i (x_i - \bar{x})^2 \,\sum_i (y_i - \bar{y})^2}}
+$$
+
+The value always lies between −1 and 1. A value of 1 means that all points lie exactly on a rising line, −1 on a falling line, and 0 means no straight-line relationship. Other measures, such as rank correlations, exist for curved but steadily rising patterns and are not covered here.
+
+## How it works
+
+1. Compute the mean of each variable.
+2. For every pair, find the two distances from the means and multiply them.
+3. Add the products. This is the numerator of both formulas.
+4. Divide by $n - 1$ to get the covariance.
+5. To get the correlation, divide the covariance by the product of the two sample standard deviations.
+
+### Example
+
+Five houses have the following living areas and prices.
+
+| Area (m²) | Price (thousand €) | Area minus mean | Price minus mean | Product |
+|---|---|---|---|---|
+| 40 | 140 | −40 | −76 | 3040 |
+| 60 | 190 | −20 | −26 | 520 |
+| 80 | 190 | 0 | −26 | 0 |
+| 100 | 260 | 20 | 44 | 880 |
+| 120 | 300 | 40 | 84 | 3360 |
+
+The mean area is 80 m² and the mean price is 216 thousand €. The products add up to 7800, so the covariance is $7800 / 4 = 1950$ in units of m² times thousand €. Every house gives a product that is zero or positive, which says that area and price rise together.
+
+The squared distances of the area sum to 4000, so $s_x^2 = 1000$ and $s_x = 31.62$ m². The squared distances of the price sum to 16120, so $s_y^2 = 4030$ and $s_y = 63.48$ thousand €. The correlation is
+
+$$
+r = \frac{1950}{31.62 \times 63.48} = 0.971
+$$
+
+The dots lie close to a rising line. If the same prices are written in euros instead of thousands of euros, the covariance becomes $1\,950\,000$, a thousand times larger, but $r$ stays 0.971.
+
+```python
+import numpy as np
+
+area = [40, 60, 80, 100, 120]
+price = [140, 190, 190, 260, 300]
+
+print(np.cov(area, price)[0, 1])        # 1950.0
+print(np.corrcoef(area, price)[0, 1])   # 0.9713...
+```
+
+## Derivation
+
+<details>
+<summary>Show why r always lies between −1 and 1</summary>
+
+Turn each variable into z-scores, its distances from the mean in standard deviations: $z_{x,i} = (x_i - \bar{x})/s_x$ and $z_{y,i} = (y_i - \bar{y})/s_y$. Each set of z-scores has mean 0 and sample variance 1, so $\sum_i z_{x,i}^2 = n - 1$ and the same for $y$. The correlation is the average product of the z-scores:
+
+$$
+r = \frac{1}{n - 1} \sum_i z_{x,i}\, z_{y,i}
+$$
+
+A sum of squares cannot be negative, so
+
+$$
+0 \le \sum_i (z_{x,i} - z_{y,i})^2 = (n - 1) + (n - 1) - 2\sum_i z_{x,i} z_{y,i} = 2(n - 1)(1 - r)
+$$
+
+This gives $r \le 1$. Doing the same with $z_{x,i} + z_{y,i}$ gives $r \ge -1$. The value 1 is reached only when every $z_{x,i} = z_{y,i}$, that is, when all points lie on one rising line.
+
+For the houses, the z-scores of the area are $-1.265, -0.632, 0, 0.632, 1.265$ and the z-scores of the price are $-1.197, -0.410, -0.410, 0.693, 1.323$. The squared differences are $0.005, 0.049, 0.168, 0.004, 0.003$ and they add up to 0.229. The formula gives $2 \times 4 \times (1 - 0.9714) = 0.229$, which matches.
+
+**Units.** If $y$ is replaced by $cy$ with $c > 0$, all distances $y_i - \bar{y}$ and the standard deviation $s_y$ are multiplied by $c$. The covariance gets the factor $c$, but in $r$ the factor cancels between numerator and denominator.
+
+</details>
+
+## Assumptions and limits
+
+- **Two numeric variables with a meaningful distance.** Both need numbers, such as area and price, not categories.
+- **A straight-line pattern.** $r$ judges how well a straight line describes the cloud of points. A clear curve can have a value near 0. Energy use against temperature differences of −10, −5, 0, 5 and 10 degrees from a comfortable room temperature is 100, 25, 0, 25 and 100 units. The relationship is perfect and curved, and $r = 0$.
+- **Sensitive to extreme points.** Because the distances are multiplied, a point far from the others counts heavily. Adding one large house of 200 m² with a price of 150 thousand € to a close-fitting trend can drop $r$ from 0.985 to about 0.19.
+- **Only a summary of the strength, not of the slope.** A correlation of 0.97 does not say how much the price rises per extra square metre. That is the job of a regression, see [[Linear regression]]. The slope is $s_{xy}/s_x^2 = 1950/1000 = 1.95$ thousand € per m² for the five houses.
+- **Describes the data you have.** With few pairs, $r$ is uncertain. Five houses say little about all houses.
+
+## Pitfalls
+
+- **Concluding that one variable causes the other.** Ice cream sales and swimming pool visits are strongly correlated, because both rise on hot days. Buying more ice cream does not fill the pool. Look for a third variable that drives both.
+- **Reading $r = 0$ as "no relationship".** It means no straight-line relationship. Plot the data, as in the temperature example.
+- **Comparing covariances across units.** A covariance of 1950 and one of 1 950 000 can describe the same houses, with the price in thousands or in euros. Use the correlation to compare.
+- **Ignoring the scatter plot.** Very different clouds can give the same $r$, for example one with a single extreme point. Always draw the data.
+- **Treating $r^2$ and $r$ as the same.** $r = 0.97$ for the houses. The square, $r^2 = 0.94$, is the share of the variation in price that a straight line on the area explains. It is smaller than $r$.
+
+## Explore
+
+<CorrelationViz />
+
+Things to try:
+
+1. Start with the scatter at 0.5. The covariance is about 1972 m² times thousand € and $r$ is 0.985. Most dots are filled, because they lie in the upper right or lower left quarter.
+2. Set the scatter to 0. All ten houses lie exactly on a line, so $r = 1$. Then move it up to 3. The dots spread out and $r$ falls to about 0.79.
+3. Go back to a scatter of 0.5 and tick the far-away house. One large, cheap house pulls $r$ down from 0.985 to about 0.19, although the other ten houses still follow the trend.
+4. Tick the price in euros. The covariance becomes a thousand times larger, and $r$ does not change.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "Which values can the correlation coefficient take?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "Any value from 0 to 100.",
+        "feedback": "Not quite. That is a percentage scale. The correlation lies between −1 and 1 and can be negative."
+      },
+      {
+        "text": "Any value from −1 to 1.",
+        "correct": true,
+        "feedback": "Correct. A value of 1 is a perfect rising line, −1 a perfect falling line and 0 means no straight-line pattern."
+      },
+      {
+        "text": "Any value, positive or negative, with no limit.",
+        "feedback": "Not quite. That is true of the covariance, which depends on the units. Dividing by the standard deviations bounds the correlation."
+      }
+    ]
+  },
+  {
+    "question": "Areas of 40, 60, 80, 100 and 120 m² have prices of 140, 190, 190, 260 and 300 thousand €. The products of the distances from the means add up to 7800. What is the sample covariance?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "1560",
+        "feedback": "Not quite. 1560 is 7800 divided by 5. For a sample, divide by n − 1 = 4."
+      },
+      {
+        "text": "1950",
+        "correct": true,
+        "feedback": "Correct. 7800 / 4 = 1950, in units of m² times thousand €."
+      },
+      {
+        "text": "7800",
+        "feedback": "Not quite. 7800 is the sum of products. It still has to be divided by n − 1."
+      }
+    ]
+  },
+  {
+    "question": "For the same houses the covariance is 1950, the area has a standard deviation of 31.62 and the price has one of 63.48. What does r ≈ 0.97 tell you?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "97 percent of the houses cost more than average.",
+        "feedback": "Not quite. The correlation is not a share of houses. It describes how well a straight line fits the cloud of points."
+      },
+      {
+        "text": "The dots lie close to a rising straight line, so larger houses tend to cost more.",
+        "correct": true,
+        "feedback": "Correct. A value near 1 means a strong rising straight-line pattern."
+      },
+      {
+        "text": "Each extra square metre adds 0.97 thousand € to the price.",
+        "feedback": "Not quite. The correlation does not give the slope. For these houses the slope is the covariance divided by the area variance, 1.95 thousand € per m²."
+      }
+    ]
+  },
+  {
+    "question": "The prices are rewritten in euros instead of thousands of euros. What happens to the covariance and to the correlation?",
+    "chapter": "Derivation",
+    "answers": [
+      {
+        "text": "The covariance becomes 1000 times larger and the correlation does not change.",
+        "correct": true,
+        "feedback": "Correct. The factor 1000 cancels in the correlation, which is why the correlation can compare data in different units."
+      },
+      {
+        "text": "Both become 1000 times larger.",
+        "feedback": "Not quite. The correlation divides by the standard deviation of the price, which also grows by 1000, and so the factor cancels."
+      },
+      {
+        "text": "Neither changes.",
+        "feedback": "Not quite. The covariance carries the units of both variables, so it grows with the price numbers."
+      }
+    ]
+  },
+  {
+    "question": "Ten houses follow a clear trend with r = 0.985. One large house of 200 m² with a low price is added, and r falls to about 0.19. What does this show?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "The trend of the other houses has disappeared.",
+        "feedback": "Not quite. The other ten houses are unchanged. One point with a large distance from the means dominates the products."
+      },
+      {
+        "text": "One extreme point can change the correlation a lot, so look at the plot before trusting r.",
+        "correct": true,
+        "feedback": "Correct. Distances are multiplied, so a point far from the rest has a large weight."
+      },
+      {
+        "text": "r is always unreliable with more than ten houses.",
+        "feedback": "Not quite. The number of houses is not the issue. A single extreme point is."
+      }
+    ]
+  },
+  {
+    "question": "A data set has r = 0 between temperature difference and energy use, where energy use is 100, 25, 0, 25 and 100 for differences of −10, −5, 0, 5 and 10 degrees. What is the right conclusion?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "There is no relationship between the two.",
+        "feedback": "Not quite. The relationship is perfect, but curved. The correlation only detects straight lines."
+      },
+      {
+        "text": "There is a perfect curved relationship that r cannot detect.",
+        "correct": true,
+        "feedback": "Correct. Energy use equals the square of the difference, so it is fully determined by it, but the pattern is a U shape. Always plot the data."
+      },
+      {
+        "text": "The data must contain an error.",
+        "feedback": "Not quite. The numbers are exact. The value 0 simply says there is no straight-line trend."
+      }
+    ]
+  },
+  {
+    "question": "Ice cream sales and swimming pool visits have a correlation of 0.9 over the days of a summer. What is the best conclusion?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "Eating ice cream makes people go swimming.",
+        "feedback": "Not quite. A correlation does not show a cause. A third variable can explain both."
+      },
+      {
+        "text": "Going swimming makes people buy ice cream.",
+        "feedback": "Not quite. The reverse claim has the same problem. A correlation does not show which way the effect goes, or if there is one."
+      },
+      {
+        "text": "Both probably rise on hot days, so the temperature may explain the pattern.",
+        "correct": true,
+        "feedback": "Correct. This is a typical case of a third variable that drives two others."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: Scatter plots](https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots) and [Testing the significance of the correlation coefficient](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient).
+- Wikipedia: [Covariance](https://en.wikipedia.org/wiki/Covariance), [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient) and [Anscombe's quartet](https://en.wikipedia.org/wiki/Anscombe%27s_quartet).
+- NumPy documentation: [numpy.corrcoef](https://numpy.org/doc/stable/reference/generated/numpy.corrcoef.html) and [numpy.cov](https://numpy.org/doc/stable/reference/generated/numpy.cov.html).
