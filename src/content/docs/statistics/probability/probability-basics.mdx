@@ -1,0 +1,322 @@
+---
+title: Probability basics
+description: >-
+  Probability is a number between 0 and 1 that says how likely an event is, and
+  a few rules combine them: the complement, the addition rule, the
+  multiplication rule and conditional probability, which gives the chance of an
+  event once another is known. Bayes' theorem turns a conditional probability
+  around, for example from "how many spam emails contain a word" to "how likely
+  is an email with the word to be spam". The turned-around answer depends on how
+  common the event was to begin with, which is often overlooked.
+type: concept
+category: Probability
+status: draft
+prerequisites: []
+tags:
+  - statistics
+  - probability
+  - conditional-probability
+  - bayes
+aliases:
+  - Probability
+  - Conditional probability
+  - Bayes' theorem
+  - Bayes theorem
+  - Independence
+  - Independent events
+---
+import Quiz from "../../../../components/Quiz.astro"
+import ProbabilityViz from "../../../../components/viz/ProbabilityViz.astro"
+
+## Key takeaways
+
+- The **probability** of an event is a number from 0 (impossible) to 1 (certain). The probability that it does not happen is $1 - P(A)$.
+- **Conditional probability** $P(A \mid B)$ is the probability of $A$ once you know $B$ has happened. It restricts attention to the cases where $B$ is true.
+- **Multiplication rule**: $P(A \text{ and } B) = P(B)\,P(A \mid B)$. **Addition rule**: $P(A \text{ or } B) = P(A) + P(B) - P(A \text{ and } B)$.
+- Two events are **independent** when knowing one does not change the probability of the other. Then $P(A \text{ and } B) = P(A)\,P(B)$.
+- **Bayes' theorem** turns $P(B \mid A)$ into $P(A \mid B)$. $P(A \mid B)$ and $P(B \mid A)$ are different numbers, and the one you want depends on how common $A$ was to begin with.
+
+## Intuition
+
+An email program wants to decide whether a message is spam. Out of 100 incoming emails, 30 are spam and 70 are not. That gives a first answer before reading anything: an email is spam with probability 30 out of 100, or 0.3.
+
+Now the program looks for the word "free". It occurs in 24 of the 30 spam emails and in 7 of the 70 other emails. That makes 31 emails with "free" in total. Among those 31, 24 are spam. So once you know the word is present, the chance of spam rises from 0.3 to 24 out of 31, about 0.77. The new information changed the probability, and the new number comes from counting only the emails that have the word.
+
+This is conditional probability. Notice the two directions. 80 percent of spam contains "free" (24 of 30), and 77 percent of emails with "free" are spam (24 of 31). In this example the two numbers happen to be close, but they answer different questions, and they can be far apart. The visualization in [Explore](#explore) shows the whole box of emails and lets you change the shares.
+
+## Definition and notation
+
+An **event** is something that can happen or not, such as "the email is spam", written $A$. Its probability $P(A)$ is a number between 0 and 1. When the outcomes are counted, it is the number of cases where the event happens divided by the number of all cases, if all cases are equally likely or have been observed in a large enough collection.
+
+Write $B$ for "the email contains the word free". The notation $A \text{ and } B$ means both happen, and $A \text{ or } B$ means at least one happens. The **complement** is the event that $A$ does not happen:
+
+$$
+P(\text{not } A) = 1 - P(A)
+$$
+
+The **conditional probability** of $A$ given $B$, read "the probability of $A$ given $B$", is
+
+$$
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
+$$
+
+It is only defined when $P(B) > 0$. Rearranged, this is the **multiplication rule**:
+
+$$
+P(A \text{ and } B) = P(B)\, P(A \mid B)
+$$
+
+The **addition rule** corrects for counting the overlap twice:
+
+$$
+P(A \text{ or } B) = P(A) + P(B) - P(A \text{ and } B)
+$$
+
+Events $A$ and $B$ are **independent** when $P(A \mid B) = P(A)$, which means $P(A \text{ and } B) = P(A)\,P(B)$. **Bayes' theorem** is
+
+$$
+P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}
+$$
+
+where the denominator can be written with the two cases for $A$: $P(B) = P(B \mid A)\,P(A) + P(B \mid \text{not } A)\,P(\text{not } A)$. This note treats probability as a share of cases. Other views of probability, and the probabilities of values on a continuous scale, are not covered here.
+
+## How it works
+
+1. Write down the events and the shares you know: the share of spam, and the share containing the word within each group.
+2. For "and", multiply a share by the conditional share. For "or", add the two and subtract the overlap.
+3. For a probability given a condition, divide the probability of both by the probability of the condition.
+4. To turn a conditional probability around, use Bayes' theorem. The denominator adds up every way the condition can occur.
+
+### Example
+
+Of 100 emails, 30 are spam. Among spam, 80 percent contain "free", so $P(B \mid A) = 0.8$. Among the 70 other emails, 10 percent contain it, so $P(B \mid \text{not } A) = 0.1$.
+
+- **Complement.** $P(\text{not spam}) = 1 - 0.3 = 0.7$.
+- **Both.** $P(\text{spam and free}) = 0.3 \times 0.8 = 0.24$, that is 24 of the 100 emails.
+- **The word at all.** $P(\text{free}) = 0.3 \times 0.8 + 0.7 \times 0.1 = 0.24 + 0.07 = 0.31$.
+- **Either.** $P(\text{spam or free}) = 0.30 + 0.31 - 0.24 = 0.37$.
+- **Turned around.** $P(\text{spam} \mid \text{free}) = 0.24 / 0.31 = 0.774$. Bayes' theorem gives the same: $\dfrac{0.8 \times 0.3}{0.8 \times 0.3 + 0.1 \times 0.7} = 0.774$.
+- **Independence.** $P(\text{free}) = 0.31$ is not equal to $P(\text{free} \mid \text{spam}) = 0.8$, so the word and spam are not independent. Knowing an email is spam changes the chance of the word. This is why the word is useful for detecting spam. By contrast, two coin flips are independent, and $P(\text{two heads}) = 0.5 \times 0.5 = 0.25$.
+
+Now let spam be rare, 1 percent of the emails, with the same word shares. Then
+
+$$
+P(\text{spam} \mid \text{free}) = \frac{0.8 \times 0.01}{0.8 \times 0.01 + 0.1 \times 0.99} = \frac{0.008}{0.107} = 0.075
+$$
+
+Even though 80 percent of spam contains the word, only 7.5 percent of the emails with the word are spam, because the other emails are so much more numerous.
+
+```python
+p_spam = 0.3
+p_free_given_spam = 0.8
+p_free_given_other = 0.1
+
+p_free = p_free_given_spam * p_spam + p_free_given_other * (1 - p_spam)
+print(p_free)                                  # 0.31
+print(p_free_given_spam * p_spam / p_free)     # 0.774...
+
+p_spam = 0.01
+p_free = p_free_given_spam * p_spam + p_free_given_other * (1 - p_spam)
+print(p_free_given_spam * p_spam / p_free)     # 0.0747...
+```
+
+## Derivation
+
+<details>
+<summary>Show how Bayes' theorem follows from the definition of conditional probability</summary>
+
+The definition of conditional probability, applied in both directions, gives two expressions for the probability that $A$ and $B$ both happen:
+
+$$
+P(A \text{ and } B) = P(A \mid B)\,P(B) \qquad \text{and} \qquad P(A \text{ and } B) = P(B \mid A)\,P(A)
+$$
+
+Setting them equal and dividing by $P(B)$ gives Bayes' theorem:
+
+$$
+P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}
+$$
+
+The emails with the word are either spam or not, and these two cases do not overlap. Adding them gives the **law of total probability** for the denominator:
+
+$$
+P(B) = P(B \text{ and } A) + P(B \text{ and not } A) = P(B \mid A)\,P(A) + P(B \mid \text{not } A)\,P(\text{not } A)
+$$
+
+For the emails, $P(B) = 0.24 + 0.07 = 0.31$, and the formula gives $0.24 / 0.31 = 0.774$, which equals the count: 24 spam emails among the 31 with the word.
+
+The addition rule follows in the same way. Adding $P(A)$ and $P(B)$ counts the cases where both happen twice, so one copy of $P(A \text{ and } B)$ must be subtracted. For the emails, $0.30 + 0.31$ counts the 24 emails with both twice.
+
+</details>
+
+## Assumptions and limits
+
+- **Probabilities come from somewhere.** The shares in the example are counted from past emails. With few emails they are rough estimates, and a different batch can give different shares.
+- **Equal likelihood is an assumption.** Counting cases works for a fair coin or die. It does not work if the cases are not equally likely.
+- **Independence is rarely free.** Independence is a claim that needs a reason or a check. Treating dependent events as independent makes the multiplication rule give wrong answers.
+- **The prior share matters.** Bayes' theorem needs the share of the event before looking at the evidence, here the share of spam. A wrong starting share gives a wrong answer.
+- **One event at a time.** The rules here combine a few events. Many events with many dependencies need more tools, for example probability distributions.
+
+## Pitfalls
+
+- **Mixing up $P(A \mid B)$ and $P(B \mid A)$.** With 1 percent spam, $P(\text{free} \mid \text{spam}) = 0.8$ but $P(\text{spam} \mid \text{free}) = 0.075$. Reading one as the other is a common error, for example when a medical test is described by how often it finds the disease and not by how often a positive result is right.
+- **Ignoring the base rate.** The share of spam before looking at the word strongly changes the result. A rare event stays fairly unlikely even after fairly strong evidence.
+- **Adding probabilities without subtracting the overlap.** $0.30 + 0.31 = 0.61$ is too high for "spam or free". The correct answer is 0.37.
+- **Multiplying probabilities that are not independent.** $0.3 \times 0.31 = 0.093$ is not the probability of spam together with the word, which is 0.24, because the two are dependent.
+- **Believing the past changes the odds of a fair coin.** After five heads in a row, the next flip is still heads with probability 0.5, because flips are independent.
+
+## Explore
+
+<ProbabilityViz />
+
+Things to try:
+
+1. Leave the settings at spam 30 percent, 80 percent and 10 percent. The darker bottom pieces are the emails with "free". $P(\text{spam} \mid \text{free})$ is 77.4 percent, and $P(\text{free})$ is 31.0 percent.
+2. Lower the share of spam to 1 percent. The spam column becomes very narrow, and $P(\text{spam} \mid \text{free})$ falls to 7.5 percent, although $P(\text{free} \mid \text{spam})$ is still 80 percent.
+3. Set the share of the word in other emails to 0. Every email with "free" is then spam, so $P(\text{spam} \mid \text{free}) = 100\%$.
+4. Raise the share of spam to 60 percent. Now $P(\text{spam} \mid \text{free})$ is 92.3 percent, which is larger than 80 percent. The two directions can differ either way.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "30 out of 100 emails are spam. What is the probability that an email is not spam?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "0.7",
+        "correct": true,
+        "feedback": "Correct. The probability of the complement is 1 − 0.3 = 0.7."
+      },
+      {
+        "text": "0.3",
+        "feedback": "Not quite. 0.3 is the probability of spam. The probability of not spam is 1 minus that."
+      },
+      {
+        "text": "70",
+        "feedback": "Not quite. 70 is a count of emails. A probability is a number between 0 and 1."
+      }
+    ]
+  },
+  {
+    "question": "30 percent of emails are spam, and 80 percent of spam contains the word \"free\". What share of all emails are spam and contain the word?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "80 percent",
+        "feedback": "Not quite. 80 percent is the share within spam. Multiply it by the share of spam to get the share of all emails."
+      },
+      {
+        "text": "110 percent",
+        "feedback": "Not quite. Adding the two shares is not the rule for 'and', and a probability cannot exceed 100 percent."
+      },
+      {
+        "text": "24 percent",
+        "correct": true,
+        "feedback": "Correct. P(spam and free) = 0.3 × 0.8 = 0.24."
+      }
+    ]
+  },
+  {
+    "question": "P(spam) = 0.30, P(free) = 0.31 and P(spam and free) = 0.24. What is P(spam or free)?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "0.61",
+        "feedback": "Not quite. 0.30 + 0.31 counts the emails with both twice. Subtract the overlap, 0.24."
+      },
+      {
+        "text": "0.37",
+        "correct": true,
+        "feedback": "Correct. 0.30 + 0.31 − 0.24 = 0.37."
+      },
+      {
+        "text": "0.09",
+        "feedback": "Not quite. 0.09 is 0.30 × 0.31, which would be the answer for 'and' if the events were independent. They are not, and it is not the rule for 'or'."
+      }
+    ]
+  },
+  {
+    "question": "Of 100 emails, 31 contain \"free\", and 24 of those 31 are spam. What is P(spam | free)?",
+    "chapter": "Intuition",
+    "answers": [
+      {
+        "text": "0.24",
+        "feedback": "Not quite. 24 out of 100 is P(spam and free). For the conditional probability, count only the 31 emails with the word."
+      },
+      {
+        "text": "0.80",
+        "feedback": "Not quite. 0.8 is P(free | spam), the reverse direction."
+      },
+      {
+        "text": "About 0.77",
+        "correct": true,
+        "feedback": "Correct. 24 / 31 = 0.774. The condition limits the count to the emails that contain the word."
+      }
+    ]
+  },
+  {
+    "question": "P(free) = 0.31, but P(free | spam) = 0.8. What does this say about the word and spam?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "They are independent, since both are large.",
+        "feedback": "Not quite. Independence needs P(free | spam) to equal P(free)."
+      },
+      {
+        "text": "They are not independent. Knowing an email is spam changes the chance of the word.",
+        "correct": true,
+        "feedback": "Correct. Because the two numbers differ, the word carries information about spam, which is what makes it useful."
+      },
+      {
+        "text": "The word is always present in spam.",
+        "feedback": "Not quite. 0.8 means 80 percent of spam contains the word, not all of it."
+      }
+    ]
+  },
+  {
+    "question": "Spam is only 1 percent of emails. 80 percent of spam and 10 percent of other emails contain \"free\". About how likely is an email with the word to be spam?",
+    "chapter": "Example",
+    "answers": [
+      {
+        "text": "About 80 percent.",
+        "feedback": "Not quite. That is P(free | spam), the opposite direction. It ignores that spam is rare."
+      },
+      {
+        "text": "About 7.5 percent.",
+        "correct": true,
+        "feedback": "Correct. 0.008 / (0.008 + 0.099) = 0.075. Spam is rare, so most emails with the word are not spam."
+      },
+      {
+        "text": "About 1 percent.",
+        "feedback": "Not quite. The word does raise the chance above the starting share of 1 percent."
+      }
+    ]
+  },
+  {
+    "question": "A friend says that after five heads in a row, a tails is due, so the next flip of a fair coin is more likely to be tails. What is wrong?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "Flips are independent, so the next flip is still tails with probability 0.5.",
+        "correct": true,
+        "feedback": "Correct. The past flips do not change the probability of the next one."
+      },
+      {
+        "text": "Nothing, the coin has to balance out.",
+        "feedback": "Not quite. Over many flips the share of heads settles near one half, but a single flip has no memory."
+      },
+      {
+        "text": "The coin must be unfair, so heads is more likely.",
+        "feedback": "Not quite. Five heads in a row happen in about 3 percent of five-flip runs with a fair coin. It does not show the coin is unfair."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: Terminology](https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology), [Independent and mutually exclusive events](https://openstax.org/books/introductory-statistics-2e/pages/3-2-independent-and-mutually-exclusive-events) and [Two basic rules of probability](https://openstax.org/books/introductory-statistics-2e/pages/3-3-two-basic-rules-of-probability).
+- Wikipedia: [Conditional probability](https://en.wikipedia.org/wiki/Conditional_probability), [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) and [Base rate fallacy](https://en.wikipedia.org/wiki/Base_rate_fallacy).

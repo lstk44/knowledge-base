@@ -1,0 +1,77 @@
+---
+import "./viz.css"
+---
+<probability-viz class="viz not-content">
+  <p class="description">What it shows: all incoming emails as one box. The width of the left column is the share of spam and the width of the right column is the share of other emails. Inside each column the lower part is the share of emails that contain the word "free". The area of each of the four pieces is a share of all emails. The darker pieces at the bottom are the emails with "free", and the readout compares the share of spam among them with the share of emails with "free" among the spam. The three sliders change the shares.</p>
+  <div class="controls">
+    <label>Spam <input data-spam type="range" min="1" max="60" step="1" value="30" /> <b data-spam-out></b> %</label>
+    <label>"free" in spam <input data-fs type="range" min="10" max="95" step="1" value="80" /> <b data-fs-out></b> %</label>
+    <label>"free" in other emails <input data-fn type="range" min="0" max="50" step="1" value="10" /> <b data-fn-out></b> %</label>
+    <button data-reset>Reset</button>
+  </div>
+  <div data-chart></div>
+  <dl data-readout></dl>
+  <p data-note aria-live="polite"></p>
+</probability-viz>
+
+<script>
+  import { frame, readout } from "./chart"
+
+  const pct = (v: number) => `${(v * 100).toFixed(1)} %`
+
+  class ProbabilityViz extends HTMLElement {
+    connectedCallback() {
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector(s) as T
+      const spam = $<HTMLInputElement>("[data-spam]")
+      const fs = $<HTMLInputElement>("[data-fs]")
+      const fn = $<HTMLInputElement>("[data-fn]")
+      const view = frame({ w: 560, h: 280, x: [0, 1], y: [0, 1], xLabel: "share of all emails (spam on the left, other emails on the right)", yLabel: "share within the column" })
+
+      const rect = (x0: number, x1: number, y0: number, y1: number, style: string, label: string) => {
+        const w = view.sx(x1) - view.sx(x0)
+        const h = view.sy(y0) - view.sy(y1)
+        const text = w > 70 && h > 22 ? `<text x="${view.sx((x0 + x1) / 2)}" y="${view.sy((y0 + y1) / 2) + 4}" text-anchor="middle" style="font-size:12px">${label}</text>` : ""
+        return `<rect x="${view.sx(x0)}" y="${view.sy(y1)}" width="${w}" height="${h}" style="${style}"/>${text}`
+      }
+
+      const draw = () => {
+        const ps = Number(spam.value) / 100
+        const pfs = Number(fs.value) / 100
+        const pfn = Number(fn.value) / 100
+        $("[data-spam-out]").textContent = spam.value
+        $("[data-fs-out]").textContent = fs.value
+        $("[data-fn-out]").textContent = fn.value
+
+        const line = "stroke:var(--ink);stroke-width:1"
+        const body =
+          rect(0, ps, 0, pfs, `fill:var(--primary);${line}`, "spam, free") +
+          rect(0, ps, pfs, 1, `fill:var(--primary);fill-opacity:0.2;${line}`, "spam, no free") +
+          rect(ps, 1, 0, pfn, `fill:var(--secondary);${line}`, "other, free") +
+          rect(ps, 1, pfn, 1, `fill:var(--bg);${line}`, "other, no free")
+        $("[data-chart]").innerHTML = view.svg("Mosaic of emails split into spam and other, and into with and without the word free", body)
+
+        const free = ps * pfs + (1 - ps) * pfn
+        const both = ps * pfs
+        const post = free > 0 ? both / free : 0
+        $("[data-readout]").innerHTML = readout([
+          ["P(spam)", pct(ps)],
+          ["P(free) over all emails", pct(free)],
+          ["P(spam and free)", pct(both)],
+          ["P(free | spam)", pct(pfs)],
+          ["P(spam | free)", pct(post)],
+        ])
+        $("[data-note]").textContent = `${pct(pfs)} of the spam contains "free", and ${pct(post)} of the emails with "free" are spam. These are two different questions.`
+      }
+
+      for (const input of [spam, fs, fn]) input.addEventListener("input", draw)
+      $("[data-reset]").addEventListener("click", () => {
+        spam.value = "30"
+        fs.value = "80"
+        fn.value = "10"
+        draw()
+      })
+      draw()
+    }
+  }
+  customElements.define("probability-viz", ProbabilityViz)
+</script>
