@@ -1,0 +1,35 @@
+---
+title: Logistic regression
+description: >-
+  Logistic regression is a classification method that predicts the probability
+  of one of two outcomes, such as spam or not spam, by passing a weighted sum
+  of the inputs through the S-shaped logistic function. It is fitted by
+  minimising the log loss, and it is simple, fast and easy to interpret. It
+  draws a straight dividing line between the classes, so it cannot capture
+  curved boundaries without extra features.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - machine-learning
+  - classification
+  - logistic-regression
+aliases:
+  - Logistic regression model
+  - Sigmoid
+---
+
+## Key takeaways
+
+- Like [[Linear regression]], it forms a weighted sum of the inputs. The **logistic function** $1 / (1 + e^{-z})$ then squeezes the sum into a probability between 0 and 1.
+- A probability above a chosen threshold, often 0.5, gives the class "yes". The threshold can be moved to trade false alarms against misses.
+- The weights are fitted by minimising the **log loss**, not the squared error, see [[Loss functions]], usually with [[Gradient descent]].
+- Each weight changes the odds of the outcome by a constant factor, which makes the model easy to explain.
+- The boundary between the classes is a straight line or plane. Curved boundaries need transformed or added features.
+
+## References
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 4: Classification.
+- Wikipedia: [Logistic regression](https://en.wikipedia.org/wiki/Logistic_regression).
+- scikit-learn documentation: [Logistic regression](https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression).
