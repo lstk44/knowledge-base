@@ -1,0 +1,299 @@
+---
+title: Normal distribution
+description: >-
+  The normal distribution is the bell-shaped curve that describes many
+  measurements which cluster around a centre, fully set by a mean and a
+  standard deviation. It turns a value into a z-score, its distance from the
+  mean in standard deviations, and gives the share of values in any range, for
+  example about 95 percent within two standard deviations. It fits only
+  roughly symmetric data without heavy tails, and treating skewed data as
+  normal gives wrong shares.
+type: concept
+category: Distributions
+status: draft
+prerequisites:
+  - Variance and standard deviation
+tags:
+  - statistics
+  - normal-distribution
+  - gaussian
+  - z-score
+aliases:
+  - Normal distribution
+  - Gaussian distribution
+  - Bell curve
+  - Z-score
+  - Standard normal distribution
+  - 68-95-99.7 rule
+---
+import Quiz from "../../../../components/Quiz.astro"
+import NormalViz from "../../../../components/viz/NormalViz.astro"
+
+## Key takeaways
+
+- The **normal distribution** is a symmetric bell curve. Two numbers describe it fully: the **mean** $\mu$, where the centre lies, and the **standard deviation** $\sigma$, how wide the bell is.
+- The **68-95-99.7 rule**: about 68 percent of values lie within one standard deviation of the mean, about 95 percent within two and about 99.7 percent within three.
+- A **z-score** is $z = (x - \mu)/\sigma$. It says how many standard deviations a value lies from the mean, so values from different scales can be compared.
+- The shares of values in a range come from the area under the curve, which a table or a function of software gives. The curve itself has no height that is a probability.
+- Real data is often only roughly normal. Skewed data and data with extreme values break the shares, so look at a plot first.
+
+## Intuition
+
+Suppose you take the same route to work every day and write down the commute time. Most days it takes close to 30 minutes. Some days are a little quicker, some a little slower, and very quick or very slow days are rare. A histogram of many days would look like a bell: highest at the middle, falling away smoothly and equally on both sides.
+
+Many small, independent causes, such as red lights, traffic and the time you leave, add up to each day's commute. When many small effects add up like this, the total tends to follow this bell shape. That is the reason the normal distribution appears so often: heights, measurement errors and exam scores often look like it. The result is explained by the central limit theorem, which is not covered here.
+
+The bell is set by two numbers. The mean says where the middle is, say 30 minutes. The standard deviation, see [[Variance and standard deviation]], says how wide it is. With a standard deviation of 5 minutes, a 40-minute day lies two standard deviations above the mean, which is unusual, while a 32-minute day is ordinary. Counting distance in standard deviations rather than in minutes is the key idea of this note. The visualization in [Explore](#explore) lets you move both numbers and shade a range of times.
+
+## Definition and notation
+
+A value $x$ follows a normal distribution with mean $\mu$ and standard deviation $\sigma$, written $X \sim N(\mu, \sigma^2)$, when its density is
+
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x - \mu)^2}{2\sigma^2}}
+$$
+
+The **density** $f(x)$ is the height of the curve. It is not a probability. The probability that a value falls between $a$ and $b$ is the area under the curve between them.
+
+The **z-score** of a value is
+
+$$
+z = \frac{x - \mu}{\sigma}
+$$
+
+The **standard normal distribution** is the case $\mu = 0$ and $\sigma = 1$, and $Z$ denotes a value that follows it. Its cumulative function $\Phi(z)$ is the share of values below $z$. Every normal distribution turns into the standard one through the z-score, so one table or one function is enough.
+
+The default in this note is the normal distribution with the mean and standard deviation known. In practice they are estimated from data, which adds uncertainty that is not covered here.
+
+## How it works
+
+1. Know or estimate the mean $\mu$ and the standard deviation $\sigma$.
+2. Turn the value or the limits of the range into z-scores.
+3. Read the share below each z-score from $\Phi$, from a table or from software.
+4. For a range, subtract: the share between $a$ and $b$ is $\Phi(z_b) - \Phi(z_a)$. For the share above a value, use $1 - \Phi(z)$.
+
+### Example
+
+Let the commute time have mean 30 minutes and standard deviation 5 minutes.
+
+The share of days with a commute between 25 and 35 minutes: the limits are $z = -1$ and $z = 1$, so the share is $\Phi(1) - \Phi(-1) = 0.8413 - 0.1587 = 0.6827$. About 68 percent of the days lie within one standard deviation. In the same way, 20 to 40 minutes gives 0.9545 and 15 to 45 minutes gives 0.9973. These three shares are the 68-95-99.7 rule.
+
+The share of days longer than 40 minutes: $z = (40 - 30)/5 = 2$, and $1 - \Phi(2) = 1 - 0.9772 = 0.0228$. About 2.3 percent of the days, or one in 44.
+
+The z-score of a 22-minute day is $(22 - 30)/5 = -1.6$, which is a clearly fast day. $\Phi(-1.6) = 0.0548$, so about 5.5 percent of the days are that fast or faster.
+
+The reverse question: how many minutes should you plan so that you are on time on 95 percent of the days? The value with $\Phi(z) = 0.95$ is $z = 1.645$, so the time is $30 + 1.645 \times 5 = 38.2$ minutes.
+
+```python
+from statistics import NormalDist
+
+commute = NormalDist(mu=30, sigma=5)
+
+print(commute.cdf(35) - commute.cdf(25))   # 0.6827
+print(1 - commute.cdf(40))                 # 0.0228
+print(commute.zscore(22))                  # -1.6
+print(commute.cdf(22))                     # 0.0548
+print(commute.inv_cdf(0.95))               # 38.22
+```
+
+## Derivation
+
+<details>
+<summary>Show why the z-score gives the standard normal and where the factor in front comes from</summary>
+
+**Standardising.** Let $X \sim N(\mu, \sigma^2)$ and $Z = (X - \mu)/\sigma$. Then $X = \mu + \sigma Z$ and $dx = \sigma\, dz$. The share between $a$ and $b$ is
+
+$$
+\int_a^b \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x - \mu)^2}{2\sigma^2}}\, dx = \int_{(a - \mu)/\sigma}^{(b - \mu)/\sigma} \frac{1}{\sqrt{2\pi}}\, e^{-z^2/2}\, dz
+$$
+
+The right side does not contain $\mu$ or $\sigma$ anymore, so $Z$ follows the standard normal distribution. For the commute example, the range from 25 to 35 minutes becomes the range from $-1$ to $1$, as used above.
+
+**The factor $1/\sqrt{2\pi}$.** The area under any density must be 1. For the standard curve this requires $\int_{-\infty}^{\infty} e^{-z^2/2}\, dz = \sqrt{2\pi}$. To see it, call the integral $I$ and square it, using two separate variables:
+
+$$
+I^2 = \int\!\!\int e^{-(z_1^2 + z_2^2)/2}\, dz_1\, dz_2
+$$
+
+In polar coordinates $z_1^2 + z_2^2 = r^2$ and $dz_1\, dz_2 = r\, dr\, d\theta$, so
+
+$$
+I^2 = \int_0^{2\pi} \int_0^{\infty} e^{-r^2/2}\, r\, dr\, d\theta = 2\pi \times 1 = 2\pi
+$$
+
+Hence $I = \sqrt{2\pi}$. At the centre the standard curve has height $1/\sqrt{2\pi} \approx 0.399$. For the commute, the factor $1/\sigma$ makes the peak 5 times lower: $0.399/5 = 0.0798$, a peak of about 8 percent per minute.
+
+</details>
+
+## Assumptions and limits
+
+- **Symmetric around a centre.** The normal curve is symmetric. Data with a long tail to one side, such as incomes or waiting times, is not normal, and the shares from the rule are wrong for it.
+- **Light tails.** The curve makes values beyond three standard deviations very rare, about 3 in 1000. Real data such as stock returns has more extreme values than that.
+- **Continuous values.** The normal curve describes measurements that can take any value in a range. Counts and yes/no outcomes use other distributions.
+- **The mean and standard deviation must make sense.** Both are moved by extreme values, see [[Central tendency]] and [[Variance and standard deviation]]. Estimates from a few values are uncertain.
+- **A model, not the truth.** A commute can never be negative, but the normal curve gives a tiny share to negative values. Within the normal range of the data the approximation is useful.
+
+## Pitfalls
+
+- **Reading the height of the curve as a probability.** The density at 30 minutes is 0.0798 per minute. The share of days at exactly 30 minutes is zero. Only an area is a share.
+- **Using the 68-95-99.7 rule on skewed data.** For data that is not roughly bell-shaped the shares can be far off. Plot the data first.
+- **Mixing up the standard deviation and the variance.** The z-score divides by the standard deviation, not by the variance. With $\sigma^2 = 25$ the divisor is 5.
+- **Forgetting the sign of the z-score.** A negative z-score is below the mean. A 22-minute day has $z = -1.6$, and the share of days that fast is $\Phi(-1.6)$, which is small, and not $1 - \Phi(-1.6)$.
+- **Comparing z-scores of differently shaped data.** A z-score of 2 means about the top 2.3 percent only if the data is roughly normal.
+
+## Explore
+
+<NormalViz />
+
+Things to try:
+
+1. Leave the settings at mean 30 and standard deviation 5, from 25 to 35. The shaded share is 68.3 percent and the z-scores are $-1$ and $1$.
+2. Widen the range to 20 and 40. The share becomes 95.4 percent, and at 15 and 45 it is 99.7 percent.
+3. Raise the standard deviation to 10 and keep the range 25 to 35. The bell gets wider and lower, and the share falls to 38.3 percent. The same range is now only half a standard deviation on each side.
+4. Move the mean to 40 and keep the range. The shaded area now sits on the left side of the curve and the z-scores are both negative.
+
+## Check your understanding
+
+<Quiz
+  questions={[
+  {
+    "question": "Which two numbers fully describe a normal distribution?",
+    "chapter": "Definition and notation",
+    "answers": [
+      {
+        "text": "The median and the range.",
+        "feedback": "Not quite. The mean and the standard deviation set the curve. The median of a normal distribution equals its mean, so it adds nothing."
+      },
+      {
+        "text": "The mean and the standard deviation.",
+        "correct": true,
+        "feedback": "Correct. The mean sets the centre and the standard deviation sets the width of the bell."
+      },
+      {
+        "text": "The mean and the number of values.",
+        "feedback": "Not quite. The number of values does not change the shape of the curve."
+      }
+    ]
+  },
+  {
+    "question": "The commute has a mean of 30 minutes and a standard deviation of 5 minutes. What is the z-score of a 40-minute commute?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "10",
+        "feedback": "Not quite. 10 is the distance in minutes. The z-score divides it by the standard deviation."
+      },
+      {
+        "text": "0.5",
+        "feedback": "Not quite. That would be 5 divided by 10. The z-score divides the distance by the standard deviation, not the other way round."
+      },
+      {
+        "text": "2",
+        "correct": true,
+        "feedback": "Correct. (40 − 30) / 5 = 2, so 40 minutes lies two standard deviations above the mean."
+      }
+    ]
+  },
+  {
+    "question": "For roughly normal data, about what share of values lies within two standard deviations of the mean?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "About 68 percent.",
+        "feedback": "Not quite. 68 percent is the share within one standard deviation."
+      },
+      {
+        "text": "About 99.7 percent.",
+        "feedback": "Not quite. 99.7 percent is the share within three standard deviations."
+      },
+      {
+        "text": "About 95 percent.",
+        "correct": true,
+        "feedback": "Correct. The exact value is 95.45 percent. For the commute, that is 20 to 40 minutes."
+      }
+    ]
+  },
+  {
+    "question": "With a mean of 30 and a standard deviation of 5, about what share of days have a commute longer than 40 minutes?",
+    "chapter": "How it works",
+    "answers": [
+      {
+        "text": "About 2.3 percent.",
+        "correct": true,
+        "feedback": "Correct. z = 2, and 1 − Φ(2) = 1 − 0.9772 = 0.0228. This is the upper half of the 4.55 percent that lies outside two standard deviations."
+      },
+      {
+        "text": "About 5 percent.",
+        "feedback": "Not quite. 5 percent is the share outside two standard deviations on both sides, rounded. Only half of it lies above 40 minutes."
+      },
+      {
+        "text": "About 16 percent.",
+        "feedback": "Not quite. 16 percent is the share above one standard deviation, which is 35 minutes."
+      }
+    ]
+  },
+  {
+    "question": "The standard deviation is raised from 5 to 10 minutes and the mean stays at 30. What happens to the share of days between 25 and 35 minutes?",
+    "chapter": "Explore",
+    "answers": [
+      {
+        "text": "It stays at 68 percent.",
+        "feedback": "Not quite. The range is still 5 minutes on each side, but that is now only half a standard deviation."
+      },
+      {
+        "text": "It falls to about 38 percent.",
+        "correct": true,
+        "feedback": "Correct. The limits are now z = −0.5 and z = 0.5, and Φ(0.5) − Φ(−0.5) = 0.383. A wider bell spreads the days over more minutes."
+      },
+      {
+        "text": "It rises, because the curve is wider.",
+        "feedback": "Not quite. A wider curve puts more of the days outside the range and so reduces the share inside it."
+      }
+    ]
+  },
+  {
+    "question": "A student says that the curve is at 0.0798 at 30 minutes, so 8 percent of days take exactly 30 minutes. What is wrong?",
+    "chapter": "Pitfalls",
+    "answers": [
+      {
+        "text": "The height of the curve is a density. Only the area over a range is a share.",
+        "correct": true,
+        "feedback": "Correct. 0.0798 is a share per minute. The share of days in a one-minute range near 30 is about 8 percent, and the share at exactly 30 minutes is zero."
+      },
+      {
+        "text": "The correct value is 0.5, because 30 is the mean.",
+        "feedback": "Not quite. 0.5 is the share of days below the mean, not the height of the curve."
+      },
+      {
+        "text": "Nothing is wrong.",
+        "feedback": "Not quite. The height of a density curve is not a probability."
+      }
+    ]
+  },
+  {
+    "question": "Which data is least suited to the normal distribution?",
+    "chapter": "Assumptions and limits",
+    "answers": [
+      {
+        "text": "The heights of adults.",
+        "feedback": "Not quite. Heights are close to symmetric and are the classic example of a normal distribution."
+      },
+      {
+        "text": "Measurement errors of a scale.",
+        "feedback": "Not quite. Many small errors add up, which is the situation in which the normal curve fits well."
+      },
+      {
+        "text": "Household incomes, where a few are very large.",
+        "correct": true,
+        "feedback": "Correct. Incomes have a long tail to the right. They are not symmetric, and the rule's shares do not hold."
+      }
+    ]
+  }
+]}
+/>
+
+## References
+
+- OpenStax. [Introductory Statistics: The normal distribution](https://openstax.org/books/introductory-statistics-2e/pages/6-introduction) and [The standard normal distribution](https://openstax.org/books/introductory-statistics-2e/pages/6-1-the-standard-normal-distribution).
+- Wikipedia: [Normal distribution](https://en.wikipedia.org/wiki/Normal_distribution), [68-95-99.7 rule](https://en.wikipedia.org/wiki/68%E2%80%9395%E2%80%9399.7_rule) and [Standard score](https://en.wikipedia.org/wiki/Standard_score).
+- Python documentation: [statistics.NormalDist](https://docs.python.org/3/library/statistics.html#statistics.NormalDist).
