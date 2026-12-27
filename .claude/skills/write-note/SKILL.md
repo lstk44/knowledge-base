@@ -54,7 +54,8 @@ Repo rules (safety, git, folders, palette) are in `CLAUDE.md`. This skill covers
 
 ## Links
 
-- Write `[[Title]]` or `[[Title|label]]` on every mention of another note, in every chapter. An unknown title fails the build.
+- Write `[[Title]]` or `[[Title|label]]` when you mention another note and want a link in a particular place or with a different label. An unknown title fails the build. A hand-written link to a note replaces the automatic link to it.
+- Automatic links: the first plain mention of a note's `autolink` phrases in every other note becomes a link at build time, so older notes pick up a new note without being edited. Fill `autolink` in every new note with its title, its acronym and its common spellings, for example `[mean squared error, MSE]`. Leave out any word that is ordinary English or has a second meaning in this knowledge base (`mean`, `model`, `loss`, `mode`). A phrase must belong to one note only. Run `AUTOLINK_REPORT=1 npm run build` and report which notes gained a link, and check that none is misplaced.
 - Use the `prerequisites` field sparingly. List a note only if the reader cannot follow this one without it, for example Neural networks for a note on convolutional networks. Most notes have none. A note that is only related or helpful is linked inline instead. Use titles; an unknown title fails the build. The page shows them under the summary as "Read first".
 - There is no Related section. Connections are the inline links and `prerequisites`.
 - Propose a neighbourhood of three to six topics: background, next steps, alternatives and methods used together. Link only to notes that exist. Ask the owner which of the missing ones to create, then create them as stubs or full drafts as the owner chooses, and link them to each other.
@@ -79,7 +80,7 @@ Repo rules (safety, git, folders, palette) are in `CLAUDE.md`. This skill covers
 
 ## Checks
 
-1. `npm run build` passes: no broken wiki links, no unknown prerequisites.
+1. `npm run build` passes: no broken wiki links, no unknown prerequisites, no duplicate `autolink` phrase.
 2. Recompute every formula, number, code output and quiz answer independently. Do not copy a result from the text you are checking.
 3. Every URL in References loads.
 
