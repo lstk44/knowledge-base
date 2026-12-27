@@ -18,6 +18,9 @@ export const collections = {
         prerequisites: z.array(z.string()).default([]),
         tags: z.array(z.string()).default([]),
         aliases: z.array(z.string()).default([]),
+        // Phrases that other notes link to this note automatically, on their first plain mention.
+        // Keep only unambiguous phrases: "mean" or "model" would link in the wrong places.
+        autolink: z.array(z.string()).default([]),
       }),
     }),
   }),
