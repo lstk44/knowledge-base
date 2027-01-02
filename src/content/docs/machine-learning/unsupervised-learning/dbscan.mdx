@@ -1,0 +1,32 @@
+---
+title: "DBSCAN"
+description: >-
+  DBSCAN is a clustering method that groups points lying in dense regions and
+  marks isolated points as noise. It finds clusters of any shape without being
+  told their number, but it struggles when clusters have very different
+  densities.
+type: concept
+category: Unsupervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "clustering"
+  - "unsupervised"
+  - "outliers"
+aliases: []
+autolink:
+  - "DBSCAN"
+---
+
+## Key takeaways
+
+- Two settings define density: the neighbourhood radius `eps` and the minimum number of points `min_samples`.
+- A **core point** has enough neighbours within the radius. Clusters grow outward from core points.
+- Points that are not reachable from any core point are **noise**, which makes the method useful for [[Outlier detection]].
+- Results are sensitive to `eps`, and inputs should be on comparable scales.
+
+## References
+
+- scikit-learn documentation: [DBSCAN](https://scikit-learn.org/stable/modules/clustering.html#dbscan).
+- Ester, Kriegel, Sander, Xu (1996). [A density-based algorithm for discovering clusters](https://cdn.aaai.org/KDD/1996/KDD96-037.pdf). KDD-96.

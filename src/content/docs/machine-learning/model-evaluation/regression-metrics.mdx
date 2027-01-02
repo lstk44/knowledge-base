@@ -1,0 +1,36 @@
+---
+title: "Regression metrics"
+description: >-
+  Regression metrics summarise how far predicted numbers, such as house
+  prices, are from the true ones. Error measures are in the units of the
+  outcome or their square, while R² compares the model with always predicting
+  the average, and neither shows where the errors occur.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+  - "regression"
+aliases:
+  - "R-squared"
+  - "Coefficient of determination"
+  - "Adjusted R-squared"
+autolink:
+  - "regression metrics"
+  - "R-squared"
+  - "coefficient of determination"
+---
+
+## Key takeaways
+
+- MAE, MSE and RMSE are covered in [[Loss functions]].
+- **R²** is 1 minus the model's sum of squared errors divided by that of predicting the mean.
+- R² is 1 for perfect predictions, 0 for no better than the mean and negative for worse than the mean, which can happen on test data.
+- **Adjusted R²** lowers the value for each extra input, because plain R² never falls on the training data when inputs are added to a least-squares model.
+
+## References
+
+- scikit-learn documentation: [Regression metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#regression-metrics).
+- Wikipedia: [Coefficient of determination](https://en.wikipedia.org/wiki/Coefficient_of_determination).

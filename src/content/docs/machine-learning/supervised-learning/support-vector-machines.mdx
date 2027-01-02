@@ -1,0 +1,34 @@
+---
+title: "Support vector machines"
+description: >-
+  A support vector machine is a classification method that draws the boundary
+  with the widest possible margin between two classes. With kernels it can
+  also draw curved boundaries, but it is slow to train on large data and does
+  not output probabilities directly.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "classification"
+aliases:
+  - "SVM"
+  - "Support vector machine"
+autolink:
+  - "support vector machine"
+  - "support vector machines"
+  - "SVM"
+---
+
+## Key takeaways
+
+- The **margin** is the gap between the boundary and the closest training points.
+- Only the points on or inside the margin, the **support vectors**, determine the boundary.
+- The **soft margin** allows some violations. A large penalty $C$ tolerates fewer of them, and a small one gives a wider margin.
+- The **kernel trick** compares points as if they were mapped into a higher-dimensional space, without computing that mapping.
+
+## References
+
+- scikit-learn documentation: [Support vector machines](https://scikit-learn.org/stable/modules/svm.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 9: Support vector machines.

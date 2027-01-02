@@ -1,0 +1,35 @@
+---
+title: "ROC and precision-recall curves"
+description: >-
+  ROC and precision-recall curves show how a classifier's errors trade off as
+  the decision threshold moves. They compare models without fixing a
+  threshold, but a threshold still has to be chosen before the model is used.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+  - "classification"
+aliases:
+  - "ROC curve"
+  - "AUC"
+  - "Precision-recall curve"
+autolink:
+  - "ROC curve"
+  - "AUC"
+  - "precision-recall curve"
+---
+
+## Key takeaways
+
+- The **ROC curve** plots recall (true positive rate) against the false positive rate over all thresholds.
+- The **AUC**, the area under the ROC curve, is the chance that a random positive case scores higher than a random negative one. Guessing gives 0.5.
+- The **precision-recall curve** plots precision against recall and shows more clearly how a model does on a rare class.
+- The underlying counts are explained in [[Classification metrics]].
+
+## References
+
+- scikit-learn documentation: [ROC metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics).
+- Saito and Rehmsmeier (2015). [The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets](https://doi.org/10.1371/journal.pone.0118432). *PLOS ONE* 10(3).

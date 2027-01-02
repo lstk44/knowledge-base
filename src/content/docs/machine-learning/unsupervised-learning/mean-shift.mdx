@@ -1,0 +1,31 @@
+---
+title: "Mean shift"
+description: >-
+  Mean shift is a clustering method that moves points uphill towards the
+  places where data is densest and groups those that arrive at the same peak.
+  The number of clusters follows from a window width that must be chosen, and
+  the method is slow for large data.
+type: concept
+category: Unsupervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "clustering"
+  - "unsupervised"
+aliases: []
+autolink:
+  - "mean shift"
+---
+
+## Key takeaways
+
+- Each step moves a window to the mean of the points inside it.
+- The **bandwidth**, the width of the window, controls how many peaks and therefore clusters appear.
+- The number of clusters is not set in advance.
+- Compare with [[K-means]], which fixes the number of clusters.
+
+## References
+
+- scikit-learn documentation: [Mean shift](https://scikit-learn.org/stable/modules/clustering.html#mean-shift).
+- Comaniciu and Meer (2002). [Mean shift: a robust approach toward feature space analysis](https://doi.org/10.1109/34.1000236). *IEEE PAMI* 24(5).

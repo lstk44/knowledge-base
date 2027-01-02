@@ -1,0 +1,36 @@
+---
+title: "Transformers"
+description: >-
+  A transformer is a neural network architecture that uses attention to let
+  every element of a sequence draw on every other one directly. It is the
+  basis of modern language models, but it needs large amounts of data and
+  computation, and its cost grows quickly with sequence length.
+type: concept
+category: Deep learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "deep-learning"
+  - "nlp"
+  - "sequences"
+aliases:
+  - "Transformer"
+  - "Attention"
+autolink:
+  - "transformer model"
+  - "transformer architecture"
+  - "self-attention"
+---
+
+## Key takeaways
+
+- **Self-attention** computes, for each token, a weighted mix of the representations of the tokens in the sequence.
+- All positions are processed in parallel, unlike in [[Recurrent neural networks]].
+- Word order is not built in, so position information is added to the input.
+- In standard self-attention the work grows with the square of the sequence length.
+
+## References
+
+- Vaswani et al. (2017). [Attention is all you need](https://arxiv.org/abs/1706.03762).
+- Jurafsky and Martin. [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/), chapter on transformers.

@@ -1,0 +1,35 @@
+---
+title: "Convolutional neural networks"
+description: >-
+  A convolutional neural network applies the same small filters across an
+  input such as an image, so that a pattern can be detected wherever it
+  appears. It suits data with a grid-like layout and brings little benefit for
+  unordered columns of a table.
+type: concept
+category: Deep learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "deep-learning"
+  - "computer-vision"
+aliases:
+  - "CNN"
+autolink:
+  - "convolutional neural network"
+  - "convolutional neural networks"
+  - "convolutional networks"
+  - "CNN"
+---
+
+## Key takeaways
+
+- A **filter** is a small grid of weights slid over the input, producing a feature map.
+- Sharing weights across positions needs far fewer parameters than a fully connected layer.
+- **Pooling** layers shrink the feature maps and make the result less sensitive to small shifts.
+- Early layers tend to detect edges and later layers larger shapes. See [[Neural networks]] for the basics.
+
+## References
+
+- Goodfellow, Bengio, Courville (2016). [Deep Learning, chapter 9: Convolutional networks](https://www.deeplearningbook.org/contents/convnets.html). MIT Press.
+- Stanford CS231n: [Convolutional neural networks](https://cs231n.github.io/convolutional-networks/).

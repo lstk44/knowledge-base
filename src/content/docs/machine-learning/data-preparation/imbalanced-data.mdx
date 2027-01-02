@@ -1,0 +1,35 @@
+---
+title: "Imbalanced data"
+description: >-
+  Data is imbalanced when one class is much rarer than another, such as
+  fraudulent payments among normal ones. A model can then reach high accuracy
+  while missing nearly every rare case, so both the measure of quality and the
+  training need care.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "classification"
+  - "sampling"
+aliases:
+  - "Class imbalance"
+autolink:
+  - "imbalanced data"
+  - "class imbalance"
+  - "oversampling"
+  - "undersampling"
+---
+
+## Key takeaways
+
+- With 1 % fraud, always answering "no fraud" is 99 % accurate and useless. See [[Classification metrics]].
+- **Oversampling** repeats or synthesises rare examples, and **undersampling** drops common ones.
+- Class weights or a different decision threshold often help without changing the data.
+- Resample the training data only. The test data must keep the real proportions.
+
+## References
+
+- imbalanced-learn documentation: [User guide](https://imbalanced-learn.org/stable/user_guide.html).
+- Chawla et al. (2002). [SMOTE: Synthetic Minority Over-sampling Technique](https://arxiv.org/abs/1106.1813). *Journal of Artificial Intelligence Research* 16.

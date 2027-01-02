@@ -1,0 +1,32 @@
+---
+title: "Model selection"
+description: >-
+  Model selection is the choice between candidate models and their settings,
+  based on how well they are expected to do on new data and on practical
+  needs. Comparing many candidates on the same data favours lucky results, so
+  the final estimate needs data that played no part in the choice.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+aliases:
+  - "Hyperparameter tuning"
+autolink:
+  - "model selection"
+  - "hyperparameter tuning"
+---
+
+## Key takeaways
+
+- Compare candidates on validation data or by [[Cross-validation]], using one metric chosen in advance.
+- **Hyperparameters**, such as the depth of a tree, are set before training and tuned this way.
+- Accuracy is not the only criterion: interpretability, speed, cost and robustness also count.
+- Report the final quality on a test set used once.
+
+## References
+
+- scikit-learn documentation: [Tuning the hyper-parameters of an estimator](https://scikit-learn.org/stable/modules/grid_search.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 5: Resampling methods.

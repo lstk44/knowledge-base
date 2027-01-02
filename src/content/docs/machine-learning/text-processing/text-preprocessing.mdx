@@ -1,0 +1,39 @@
+---
+title: "Text preprocessing"
+description: >-
+  Text preprocessing turns raw text into consistent units that a program can
+  count or compare, for example splitting an email into words before deciding
+  whether it is spam. Each simplification also discards information, and
+  modern language models need fewer of these steps than word-counting methods.
+type: concept
+category: Text processing
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "nlp"
+  - "preprocessing"
+aliases:
+  - "Tokenization"
+  - "Stemming"
+  - "Lemmatization"
+  - "Stop words"
+autolink:
+  - "tokenization"
+  - "stemming"
+  - "lemmatization"
+  - "stop words"
+---
+
+## Key takeaways
+
+- **Tokenization** splits text into tokens such as words, parts of words or characters.
+- **Stop word removal** drops very common words such as "the". Dropping "not" can reverse the meaning of a review.
+- **Stemming** cuts off word endings by rules and may leave strings that are not words.
+- **Lemmatization** maps a word to its dictionary form, for example "ran" to "run", and needs language knowledge.
+
+## References
+
+- Jurafsky and Martin. [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/), chapter on words and tokens.
+- NLTK documentation: [Tokenizers](https://www.nltk.org/api/nltk.tokenize.html) and [Stemmers](https://www.nltk.org/api/nltk.stem.html).
+- scikit-learn documentation: [Text feature extraction](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction), including stop words.

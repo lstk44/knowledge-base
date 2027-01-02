@@ -1,0 +1,30 @@
+---
+title: "Feature selection"
+description: >-
+  Feature selection keeps the inputs that help a model predict and drops the
+  rest, which can make the model simpler, faster and less prone to
+  overfitting. An input that looks useless alone can still be useful in
+  combination with others.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "features"
+aliases: []
+autolink:
+  - "feature selection"
+---
+
+## Key takeaways
+
+- **Filter methods** score each input before any model is trained, for example by its correlation with the outcome.
+- **Wrapper methods** train the model on different subsets of inputs and compare the results, which is thorough but slow.
+- **Embedded methods** select during training, as the L1 penalty in [[Regularization]] does.
+- Select on the training data only, inside [[Cross-validation]], or the estimate of quality is too optimistic.
+
+## References
+
+- scikit-learn documentation: [Feature selection](https://scikit-learn.org/stable/modules/feature_selection.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 6: Linear model selection and regularization.

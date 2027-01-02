@@ -1,0 +1,35 @@
+---
+title: "Feature transformation"
+description: >-
+  Feature transformation applies a function to a variable to change the shape
+  of its distribution, for example taking the logarithm of incomes to shorten
+  a long right tail. It can make a relationship easier to model, at the price
+  of results that are harder to read in the original units.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "preprocessing"
+  - "skewness"
+aliases:
+  - "Log transformation"
+autolink:
+  - "feature transformation"
+  - "log transformation"
+  - "Box-Cox transformation"
+  - "Yeo-Johnson transformation"
+---
+
+## Key takeaways
+
+- The **logarithm** compresses large values and needs strictly positive data.
+- The **Box-Cox** transformation chooses a power from the data and also needs positive values.
+- The **Yeo-Johnson** transformation extends the idea to zero and negative values.
+- A transformation is not needed only because an input is skewed. [[Linear regression]] makes no normality assumption about its inputs.
+
+## References
+
+- scikit-learn documentation: [Non-linear transformation](https://scikit-learn.org/stable/modules/preprocessing.html#non-linear-transformation).
+- Wikipedia: [Power transform](https://en.wikipedia.org/wiki/Power_transform).

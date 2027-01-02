@@ -1,0 +1,37 @@
+---
+title: "Missing values and duplicates"
+description: >-
+  Data cleaning handles entries that are empty and records that appear more
+  than once, for example a customer list with unknown ages or repeated rows.
+  Filling in missing values keeps the other information in a row, but it adds
+  guesses that can distort the data.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "data-cleaning"
+  - "imputation"
+aliases:
+  - "Imputation"
+  - "Missing data"
+autolink:
+  - "imputation"
+  - "missing values"
+  - "missing data"
+---
+
+## Key takeaways
+
+- **Imputation** replaces a missing value with an estimate, such as the median for numbers or the most frequent category for text.
+- Why a value is missing matters. If the chance of being missing depends on the value itself, simple imputation is biased.
+- Filling many gaps with one number makes the spread of that column look smaller than it is.
+- Learn the fill values from the training data only, then apply them to the test data.
+- Check what identifies a record before removing duplicates, because two identical rows can be two real events.
+
+## References
+
+- scikit-learn documentation: [Imputation of missing values](https://scikit-learn.org/stable/modules/impute.html).
+- pandas documentation: [drop_duplicates](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html).
+- Wikipedia: [Missing data](https://en.wikipedia.org/wiki/Missing_data).

@@ -1,0 +1,34 @@
+---
+title: "Autoencoders"
+description: >-
+  An autoencoder is a neural network trained to reproduce its input after
+  squeezing it through a narrow middle layer, which forces it to learn a
+  compact description. It is used for compression, noise removal and spotting
+  unusual cases, and what it learns is tied to the kind of data it was trained
+  on.
+type: concept
+category: Deep learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "deep-learning"
+  - "unsupervised"
+aliases:
+  - "Autoencoder"
+autolink:
+  - "autoencoder"
+  - "autoencoders"
+---
+
+## Key takeaways
+
+- The **encoder** maps the input to a short code, and the **decoder** rebuilds the input from it.
+- Training needs no labels, because the input is its own target.
+- Inputs unlike the training data tend to be rebuilt badly, which can reveal anomalies.
+- It is a non-linear relative of PCA, see [[Dimensionality reduction]] and [[Neural networks]].
+
+## References
+
+- Goodfellow, Bengio, Courville (2016). [Deep Learning, chapter 14: Autoencoders](https://www.deeplearningbook.org/contents/autoencoders.html). MIT Press.
+- Wikipedia: [Autoencoder](https://en.wikipedia.org/wiki/Autoencoder).

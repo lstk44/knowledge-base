@@ -1,0 +1,36 @@
+---
+title: "Neural networks"
+description: >-
+  A neural network is a model built from layers of simple units, each forming
+  a weighted sum of its inputs and passing it through a non-linear function.
+  It can learn very complex patterns, but usually needs much data and
+  computation and is hard to interpret.
+type: concept
+category: Deep learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "deep-learning"
+aliases:
+  - "Neural network"
+  - "Fully connected network"
+  - "Dropout"
+autolink:
+  - "neural network"
+  - "neural networks"
+  - "fully connected network"
+  - "dropout"
+---
+
+## Key takeaways
+
+- In a **fully connected** network every unit of a layer feeds every unit of the next.
+- Non-linear activation functions are needed, or any number of layers behaves like one linear model.
+- The weights are learned with [[Gradient descent]], with gradients computed by **backpropagation**.
+- **Dropout** switches off random units during training to reduce overfitting.
+
+## References
+
+- Goodfellow, Bengio, Courville (2016). [Deep Learning, chapter 6: Deep feedforward networks](https://www.deeplearningbook.org/contents/mlp.html). MIT Press.
+- Srivastava et al. (2014). [Dropout: a simple way to prevent neural networks from overfitting](https://jmlr.org/papers/v15/srivastava14a.html). *JMLR* 15.

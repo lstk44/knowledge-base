@@ -1,0 +1,32 @@
+---
+title: "Outlier detection"
+description: >-
+  Outlier detection finds values that lie far from the rest of the data, such
+  as a house price ten times higher than those of similar houses. An outlier
+  may be an error or a real and important case, so a method can only flag it
+  for a closer look.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "data-cleaning"
+  - "outliers"
+aliases:
+  - "Outliers"
+autolink:
+  - "outlier detection"
+---
+
+## Key takeaways
+
+- Plots such as box plots, histograms and scatter plots are the quickest first check.
+- The **IQR rule** flags values more than 1.5 times the interquartile range below the first or above the third quartile, see [[Quantiles and percentiles]].
+- Points that are unusual only in combination need multivariate methods, for example [[DBSCAN]], which marks points in sparse regions as noise.
+- Correct errors, keep real cases, and record what was removed and why.
+
+## References
+
+- NIST/SEMATECH e-Handbook of Statistical Methods: [What are outliers in the data?](https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm).
+- scikit-learn documentation: [Novelty and outlier detection](https://scikit-learn.org/stable/modules/outlier_detection.html).

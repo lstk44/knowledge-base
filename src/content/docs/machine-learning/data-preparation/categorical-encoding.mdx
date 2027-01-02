@@ -1,0 +1,35 @@
+---
+title: "Categorical encoding"
+description: >-
+  Categorical encoding turns categories, such as the district of a house, into
+  numbers that a model can use. The choice matters: numbering unordered
+  categories invents an order, and one column per category grows large when
+  there are many categories.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "preprocessing"
+  - "categorical-data"
+aliases:
+  - "Encoding"
+  - "One-hot encoding"
+autolink:
+  - "categorical encoding"
+  - "one-hot encoding"
+  - "ordinal encoding"
+---
+
+## Key takeaways
+
+- **One-hot encoding** creates one 0/1 column per category.
+- **Ordinal encoding** assigns ordered numbers and suits categories with a real order, such as small, medium, large.
+- **Target encoding** replaces a category by a statistic of the outcome and must be fitted without leaking the answer into the features.
+- Decide in advance how to handle a category that appears only in new data.
+
+## References
+
+- scikit-learn documentation: [Encoding categorical features](https://scikit-learn.org/stable/modules/preprocessing.html#encoding-categorical-features).
+- Wikipedia: [One-hot](https://en.wikipedia.org/wiki/One-hot).

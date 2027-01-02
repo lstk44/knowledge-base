@@ -1,0 +1,35 @@
+---
+title: "Dimensionality reduction"
+description: >-
+  Dimensionality reduction describes data with fewer variables while keeping
+  as much of its structure as possible, for example summarising many body
+  measurements by overall size and shape. It helps with plotting and speed,
+  but some information is lost and the new variables can be hard to interpret.
+type: concept
+category: Unsupervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "features"
+  - "unsupervised"
+aliases:
+  - "PCA"
+  - "Principal component analysis"
+autolink:
+  - "dimensionality reduction"
+  - "principal component analysis"
+  - "PCA"
+---
+
+## Key takeaways
+
+- **Principal component analysis (PCA)** finds new, uncorrelated directions ordered by how much variance they capture.
+- PCA is sensitive to the units of the inputs, so [[Feature scaling]] is often applied first.
+- PCA captures only straight-line structure. [[Autoencoders]] can learn curved ones.
+- Methods such as t-SNE are meant for visualisation, and distances between clusters in their plots can mislead.
+
+## References
+
+- scikit-learn documentation: [Decomposing signals in components](https://scikit-learn.org/stable/modules/decomposition.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 12: Unsupervised learning.

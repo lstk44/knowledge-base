@@ -1,0 +1,38 @@
+---
+title: "Ensemble methods"
+description: >-
+  Ensemble methods combine many models into one prediction, such as hundreds
+  of decision trees that vote on whether to bring an umbrella. They are often
+  far more accurate than a single model but are slower and harder to explain.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "ensembles"
+  - "trees"
+aliases:
+  - "Bagging"
+  - "Boosting"
+  - "Random forest"
+  - "Gradient boosting"
+autolink:
+  - "ensemble methods"
+  - "ensemble method"
+  - "bagging"
+  - "random forest"
+  - "gradient boosting"
+---
+
+## Key takeaways
+
+- **Bagging** trains models on random resamples of the data and averages them, which mainly reduces variance.
+- A **random forest** is bagging of [[Decision trees]] that also limits each split to a random subset of inputs.
+- **Boosting** adds models one after another, each correcting the errors of those before, which mainly reduces bias.
+- Boosting can overfit if too many models are added, so the number is tuned on validation data.
+
+## References
+
+- scikit-learn documentation: [Ensemble methods](https://scikit-learn.org/stable/modules/ensemble.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 8: Tree-based methods.

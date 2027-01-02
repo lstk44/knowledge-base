@@ -1,0 +1,35 @@
+---
+title: "Bias-variance tradeoff"
+description: >-
+  The bias-variance tradeoff explains two sources of prediction error: a model
+  too simple to capture the pattern and a model so flexible that it follows
+  the noise. It guides the choice of model complexity, although the two parts
+  cannot usually be measured on real data.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+  - "generalization"
+aliases:
+  - "Overfitting"
+  - "Underfitting"
+autolink:
+  - "bias-variance tradeoff"
+  - "overfitting"
+  - "underfitting"
+---
+
+## Key takeaways
+
+- **Bias** is error from assumptions that are too rigid, such as a straight line for a curved pattern.
+- **Variance** is how much the fitted model changes when the training data changes.
+- **Underfitting** shows as poor results on both training and test data, **overfitting** as good training and clearly worse test results.
+- More data and [[Regularization]] reduce variance. A more flexible model or better inputs reduce bias.
+
+## References
+
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 2: Statistical learning.
+- Wikipedia: [Bias-variance tradeoff](https://en.wikipedia.org/wiki/Bias%E2%80%93variance_tradeoff).
