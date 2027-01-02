@@ -1,0 +1,35 @@
+---
+title: "K-nearest neighbors"
+description: >-
+  K-nearest neighbors predicts the outcome of a new case from the k most
+  similar training cases, for example pricing a house from comparable houses
+  nearby. It needs no training in the usual sense, but prediction is slow for
+  large data and distances lose meaning with many inputs.
+type: concept
+category: Supervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "classification"
+  - "regression"
+aliases:
+  - "KNN"
+  - "k-nearest neighbours"
+autolink:
+  - "k-nearest neighbors"
+  - "k-nearest neighbours"
+  - "KNN"
+---
+
+## Key takeaways
+
+- Classification takes a majority vote among the neighbors, and regression averages their values.
+- A small $k$ follows noise, and a large $k$ smooths away real structure.
+- The distance measure decides what "similar" means, with Euclidean distance as the usual default.
+- Inputs need [[Feature scaling]], or the largest numbers dominate the distance.
+
+## References
+
+- scikit-learn documentation: [Nearest neighbors](https://scikit-learn.org/stable/modules/neighbors.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 2: Statistical learning.

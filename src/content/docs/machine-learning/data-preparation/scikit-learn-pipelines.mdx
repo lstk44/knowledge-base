@@ -1,0 +1,33 @@
+---
+title: "scikit-learn pipelines"
+description: >-
+  A scikit-learn pipeline chains preprocessing steps and a model into one
+  object that is fitted and used as a whole. It keeps the steps in the same
+  order for training and new data and helps prevent data leakage, as long as
+  all data-dependent steps are inside it.
+type: tool
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "preprocessing"
+  - "scikit-learn"
+aliases:
+  - "Pipeline"
+autolink:
+  - "scikit-learn pipeline"
+  - "scikit-learn pipelines"
+---
+
+## Key takeaways
+
+- A **transformer** step learns from data with `fit` and changes data with `transform`.
+- The last step is usually an **estimator** that makes predictions.
+- `ColumnTransformer` applies different steps to numeric and categorical columns.
+- Passing the whole pipeline to [[Cross-validation]] refits the preprocessing on each training fold.
+
+## References
+
+- scikit-learn documentation: [Pipelines and composite estimators](https://scikit-learn.org/stable/modules/compose.html).
+- scikit-learn documentation: [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html).

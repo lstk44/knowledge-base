@@ -1,0 +1,34 @@
+---
+title: "Feature scaling"
+description: >-
+  Feature scaling puts numeric inputs on comparable ranges, so that a living
+  area in square metres does not outweigh a number of rooms only because its
+  numbers are larger. It matters for methods based on distances, gradients or
+  penalties, and hardly at all for decision trees.
+type: concept
+category: Data preparation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "preprocessing"
+  - "scaling"
+aliases:
+  - "Normalization"
+  - "Standardization"
+autolink:
+  - "feature scaling"
+  - "min-max scaling"
+---
+
+## Key takeaways
+
+- **Standardization** subtracts the mean and divides by the standard deviation, giving mean 0 and standard deviation 1. It does not change the shape of the distribution.
+- **Min-max scaling** maps values to a fixed range such as 0 to 1, and one extreme value can squeeze all others together.
+- [[K-nearest neighbors]], [[K-means]], [[Support vector machines]], [[Regularization|regularized models]] and [[Neural networks]] usually need scaled inputs.
+- Compute the scaling values on the training data only and reuse them on new data.
+
+## References
+
+- scikit-learn documentation: [Preprocessing data](https://scikit-learn.org/stable/modules/preprocessing.html).
+- Wikipedia: [Feature scaling](https://en.wikipedia.org/wiki/Feature_scaling).

@@ -1,0 +1,38 @@
+---
+title: "Recurrent neural networks"
+description: >-
+  A recurrent neural network reads a sequence, such as a sentence or daily
+  sales, one step at a time and carries a memory of earlier steps forward.
+  Plain recurrent networks forget distant information, which gated variants
+  such as the LSTM reduce but do not remove.
+type: concept
+category: Deep learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "deep-learning"
+  - "sequences"
+aliases:
+  - "RNN"
+  - "LSTM"
+  - "Long short-term memory"
+autolink:
+  - "recurrent neural network"
+  - "recurrent neural networks"
+  - "RNN"
+  - "LSTM"
+---
+
+## Key takeaways
+
+- The same weights are used at every step of the sequence.
+- A **hidden state** summarises what has been read so far.
+- Gradients can vanish or explode over long sequences.
+- The **LSTM** adds gates that control what is stored, forgotten and passed on.
+- For many language tasks [[Transformers]] have replaced recurrent networks.
+
+## References
+
+- Goodfellow, Bengio, Courville (2016). [Deep Learning, chapter 10: Sequence modeling](https://www.deeplearningbook.org/contents/rnn.html). MIT Press.
+- Greff et al. (2015). [LSTM: a search space odyssey](https://arxiv.org/abs/1503.04069).

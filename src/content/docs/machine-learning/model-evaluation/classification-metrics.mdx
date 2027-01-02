@@ -1,0 +1,38 @@
+---
+title: "Classification metrics"
+description: >-
+  Classification metrics summarise how often and in what way a classifier is
+  right or wrong, for example how many real emails a spam filter blocks. No
+  single number covers both kinds of error, so the metric must match their
+  costs.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+  - "classification"
+aliases:
+  - "Confusion matrix"
+  - "Precision and recall"
+  - "F1 score"
+autolink:
+  - "classification metrics"
+  - "confusion matrix"
+  - "F1 score"
+  - "precision and recall"
+---
+
+## Key takeaways
+
+- The **confusion matrix** counts true positives, false positives, true negatives and false negatives.
+- **Accuracy** is the share of all predictions that are correct and misleads with [[Imbalanced data]].
+- **Precision** is the share of flagged cases that are truly positive. **Recall** is the share of positive cases that are flagged.
+- **Specificity** is the share of negative cases correctly left alone.
+- The **F1 score** is the harmonic mean of precision and recall.
+
+## References
+
+- scikit-learn documentation: [Classification metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#classification-metrics).
+- Wikipedia: [Confusion matrix](https://en.wikipedia.org/wiki/Confusion_matrix).

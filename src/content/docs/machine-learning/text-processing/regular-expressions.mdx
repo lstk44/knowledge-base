@@ -1,0 +1,36 @@
+---
+title: "Regular expressions"
+description: >-
+  A regular expression is a short pattern that describes a set of strings,
+  used to search, extract or replace text such as dates in a log file. It is
+  precise and fast to write for simple formats but quickly becomes hard to
+  read, and it cannot parse arbitrarily nested structures.
+type: concept
+category: Text processing
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "text"
+  - "pattern-matching"
+aliases:
+  - "Regex"
+  - "Regular expression"
+autolink:
+  - "regular expression"
+  - "regular expressions"
+  - "regex"
+---
+
+## Key takeaways
+
+- Ordinary characters match themselves. Special characters stand for classes, repetition, position and grouping.
+- `\d{4}-\d{2}-\d{2}` matches the shape of a date such as 2025-07-18, but does not check that the date exists.
+- Quantifiers are greedy by default: they match as much as possible.
+- Dialects differ between tools, so a pattern should be tested where it will run.
+
+## References
+
+- Python documentation: [re, regular expression operations](https://docs.python.org/3/library/re.html).
+- Python documentation: [Regular expression HOWTO](https://docs.python.org/3/howto/regex.html).
+- Wikipedia: [Regular expression](https://en.wikipedia.org/wiki/Regular_expression).

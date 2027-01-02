@@ -1,0 +1,36 @@
+---
+title: "Text representation"
+description: >-
+  Text representation turns documents or words into vectors of numbers so that
+  models can work with them. Counting methods such as bag of words and TF-IDF
+  are simple and transparent but ignore word order, while embeddings capture
+  similarity of meaning and are harder to interpret.
+type: concept
+category: Text processing
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "nlp"
+  - "features"
+aliases:
+  - "Bag of words"
+  - "TF-IDF"
+  - "Embeddings"
+autolink:
+  - "bag of words"
+  - "TF-IDF"
+  - "word embeddings"
+---
+
+## Key takeaways
+
+- **Bag of words** counts how often each vocabulary word occurs in a document and ignores the order.
+- **TF-IDF** gives more weight to words that are frequent in one document and rare across the collection.
+- **Embeddings** are dense vectors learned from data, in which items used in similar ways lie close together.
+- [[Naive Bayes]] on word counts is a classic baseline for spam filtering.
+
+## References
+
+- scikit-learn documentation: [Text feature extraction](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction).
+- Mikolov et al. (2013). [Efficient estimation of word representations in vector space](https://arxiv.org/abs/1301.3781).

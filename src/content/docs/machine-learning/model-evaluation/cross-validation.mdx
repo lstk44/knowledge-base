@@ -1,0 +1,35 @@
+---
+title: "Cross-validation"
+description: >-
+  Cross-validation estimates how well a model will do on new data by training
+  and testing it several times on different parts of the data. It is more
+  stable than a single split but costs more computation, and ordered data such
+  as daily sales needs a split that respects time.
+type: concept
+category: Model evaluation
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "evaluation"
+  - "validation"
+aliases:
+  - "K-fold cross-validation"
+  - "Out-of-time split"
+autolink:
+  - "cross-validation"
+  - "k-fold cross-validation"
+  - "out-of-time split"
+---
+
+## Key takeaways
+
+- In **k-fold** cross-validation the data is cut into $k$ parts. Each part serves once as test data while the rest trains the model.
+- The $k$ scores are averaged, and their spread shows how much the result depends on the split.
+- For time-ordered data, train on the past and test on the later period (an **out-of-time** split).
+- Preprocessing must be fitted inside each training part. A final test set stays untouched, as in the [[Holdout method]].
+
+## References
+
+- scikit-learn documentation: [Cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 5: Resampling methods.

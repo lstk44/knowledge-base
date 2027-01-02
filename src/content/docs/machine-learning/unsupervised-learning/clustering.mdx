@@ -1,0 +1,34 @@
+---
+title: "Clustering"
+description: >-
+  Clustering groups similar examples without any known labels, for example
+  sorting customers by their shopping habits. The groups depend on the chosen
+  measure of similarity and method, so they are a description to be checked
+  rather than a fact found in the data.
+type: concept
+category: Unsupervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "clustering"
+  - "unsupervised"
+aliases:
+  - "Cluster analysis"
+  - "Silhouette score"
+autolink:
+  - "clustering"
+  - "silhouette score"
+---
+
+## Key takeaways
+
+- It is **unsupervised learning**: there is no correct answer in the training data.
+- [[K-means]] finds compact groups, [[DBSCAN]] finds dense regions and [[Mean shift]] finds peaks of density.
+- The **silhouette score** compares how close a point is to its own cluster and to the nearest other cluster, from −1 to 1.
+- A high score favours compact, well-separated groups and does not show that the groups are useful.
+
+## References
+
+- scikit-learn documentation: [Clustering](https://scikit-learn.org/stable/modules/clustering.html).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 12: Unsupervised learning.

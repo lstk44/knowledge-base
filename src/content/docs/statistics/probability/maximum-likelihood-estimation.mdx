@@ -1,0 +1,36 @@
+---
+title: "Maximum likelihood estimation"
+description: >-
+  Maximum likelihood estimation chooses the parameter values under which the
+  observed data is most probable, for example the share of heads that best
+  explains a series of coin flips. It is the standard way to fit many
+  statistical and machine learning models. It depends on the assumed model
+  being reasonable and can be unreliable with little data.
+type: concept
+category: Probability
+status: stub
+prerequisites: []
+tags:
+  - "statistics"
+  - "estimation"
+  - "likelihood"
+aliases:
+  - "MLE"
+  - "Likelihood"
+autolink:
+  - "maximum likelihood"
+  - "maximum likelihood estimation"
+  - "MLE"
+---
+
+## Key takeaways
+
+- The **likelihood** is the probability (or density) of the observed data, read as a function of the model's parameters. It is not the probability that the parameters are true.
+- The estimate is the parameter value with the largest likelihood. For 7 heads in 10 flips, the estimated probability of heads is 0.7.
+- In practice the **log-likelihood** is maximised, because it turns a product over independent observations into a sum and has its maximum at the same place.
+- Fitting [[Logistic regression]] by minimising the log loss is maximum likelihood estimation.
+
+## References
+
+- Wikipedia: [Maximum likelihood estimation](https://en.wikipedia.org/wiki/Maximum_likelihood_estimation).
+- Wikipedia: [Likelihood function](https://en.wikipedia.org/wiki/Likelihood_function).

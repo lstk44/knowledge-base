@@ -1,0 +1,32 @@
+---
+title: "K-means"
+description: >-
+  K-means is a clustering method that splits data into k groups, each
+  represented by the average of its members. It is simple and fast, but the
+  number of groups must be chosen in advance and it works best for round
+  groups of similar size.
+type: concept
+category: Unsupervised learning
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "clustering"
+  - "unsupervised"
+aliases:
+  - "K-means clustering"
+autolink:
+  - "k-means"
+---
+
+## Key takeaways
+
+- It alternates two steps: assign each point to the nearest centre, then move each centre to the mean of its points.
+- It lowers the sum of squared distances to the centres and can stop at a solution that is not the best one.
+- Several starting positions, or k-means++ initialization, make a poor result less likely.
+- Inputs need [[Feature scaling]], and extreme values pull the centres.
+
+## References
+
+- scikit-learn documentation: [K-means](https://scikit-learn.org/stable/modules/clustering.html#k-means).
+- Wikipedia: [k-means clustering](https://en.wikipedia.org/wiki/K-means_clustering).

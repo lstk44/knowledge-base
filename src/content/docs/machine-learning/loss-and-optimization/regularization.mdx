@@ -1,0 +1,38 @@
+---
+title: "Regularization"
+description: >-
+  Regularization limits the complexity of a model, most often by adding a
+  penalty on large weights to the loss, so that it follows noise in the
+  training data less. Too much of it makes the model too simple, so its
+  strength has to be tuned.
+type: concept
+category: Loss and optimization
+status: stub
+prerequisites: []
+tags:
+  - "machine-learning"
+  - "optimization"
+  - "generalization"
+aliases:
+  - "Ridge"
+  - "Lasso"
+  - "L1 regularization"
+  - "L2 regularization"
+autolink:
+  - "regularization"
+  - "ridge regression"
+  - "lasso"
+---
+
+## Key takeaways
+
+- **L2 (ridge)** penalises the sum of squared weights and shrinks them towards zero.
+- **L1 (lasso)** penalises the sum of absolute weights and can set some exactly to zero.
+- The penalty strength is a hyperparameter, chosen as described in [[Model selection]].
+- Other forms include pruning [[Decision trees]] and dropout in [[Neural networks]].
+- Weight penalties depend on the units of the inputs, so apply [[Feature scaling]] first.
+
+## References
+
+- scikit-learn documentation: [Ridge regression and classification](https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression-and-classification).
+- James, Witten, Hastie, Tibshirani. [An Introduction to Statistical Learning](https://www.statlearning.com/), chapter 6: Linear model selection and regularization.
